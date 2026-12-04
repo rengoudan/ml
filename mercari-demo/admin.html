@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>管理后台 · 煤炉市集</title>
+<style>
+:root {
+  --brand:#f0443f; --brand-soft:#fff1f0; --brand-line:#ffd3d0;
+  --bg:#f5f6f8; --card:#fff; --elev:#fff; --ink:#15171c; --ink-2:#454b58; --mute:#8b91a0; --line:#e6e8ee; --line-2:#f0f1f5;
+  --ok:#139a52; --info:#2563eb; --warn:#e08600; --side:#fbfbfc;
+  --r:16px; --r-md:12px; --sh-1:0 1px 2px rgba(17,24,39,.05), 0 1px 3px rgba(17,24,39,.06); --sh-2:0 10px 30px -10px rgba(17,24,39,.22);
+  --ease:cubic-bezier(.2,.8,.2,1); --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0e1014; --card:#171a20; --elev:#1d2128; --ink:#eef0f4; --ink-2:#c2c7d2; --mute:#878d9b; --line:#2a2f38; --line-2:#21252d; --side:#13161b;
+          --brand-soft:#3b1a1a; --brand-line:#5a2523; --sh-1:none; --sh-2:0 10px 30px -10px rgba(0,0,0,.6); }
+}
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; font:14px/1.55 ui-sans-serif,-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; }
+a { color:inherit; }
+button, input { font:inherit; color:inherit; }
+button { cursor:pointer; border:0; background:none; padding:0; }
+:focus-visible { outline:2px solid var(--brand); outline-offset:2px; border-radius:6px; }
+svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+code, .mono { font-family:var(--mono); font-size:12.5px; }
+
+.btn { height:38px; padding:0 16px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:600; white-space:nowrap; transition:transform .1s, filter .15s, background .15s, opacity .15s; }
+.btn:active { transform:scale(.97); }
+.btn-pri { background:var(--brand); color:#fff; } .btn-pri:hover { filter:brightness(1.06); }
+.btn-sec { background:var(--card); border:1px solid var(--line); } .btn-sec:hover { background:var(--line-2); }
+.btn-ghost { color:var(--ink-2); } .btn-ghost:hover { background:var(--line-2); }
+.btn-sm { height:30px; padding:0 12px; font-size:13px; }
+.btn[disabled] { opacity:.45; pointer-events:none; }
+.spin { width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* 布局 */
+.app { display:grid; grid-template-columns:232px 1fr; min-height:100vh; }
+.side { background:var(--side); border-right:1px solid var(--line); padding:18px 12px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:4px; }
+.brand { display:flex; align-items:center; gap:10px; padding:4px 10px 18px; font-weight:750; }
+.brand-mark { width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,#ff6a3d,#f0443f 55%,#d92d5b); color:#fff; display:grid; place-items:center; }
+.brand small { display:block; font-size:11px; color:var(--mute); font-weight:500; }
+.nav-h { font-size:11px; color:var(--mute); font-weight:600; letter-spacing:.04em; padding:10px 12px 4px; }
+.nav { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; color:var(--ink-2); text-decoration:none; font-weight:500; }
+.nav:hover { background:var(--line-2); color:var(--ink); }
+.nav.on { background:var(--card); color:var(--ink); box-shadow:var(--sh-1), 0 0 0 1px var(--line); }
+.nav.on svg { color:var(--brand); }
+.side-ft { margin-top:auto; border-top:1px solid var(--line); padding-top:12px; display:flex; align-items:center; gap:10px; padding-left:8px; }
+.avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#ffb199,#f0443f); color:#fff; display:grid; place-items:center; font-weight:700; overflow:hidden; flex:none; }
+.avatar img { width:100%; height:100%; object-fit:cover; }
+.side-ft .who { flex:1; min-width:0; font-size:13px; } .side-ft .who b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .side-ft .who span { color:var(--mute); font-size:12px; }
+.main { padding:32px 40px 80px; max-width:1100px; width:100%; min-width:0; }
+.ph h1 { margin:0; font-size:26px; letter-spacing:-.02em; }
+.ph p { margin:6px 0 24px; color:var(--mute); }
+
+/* 概览 */
+.tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:20px; }
+.tile { background:var(--card); border:1px solid var(--line); border-radius:var(--r-md); padding:14px 16px; display:flex; gap:12px; align-items:center; cursor:pointer; transition:border-color .15s; text-decoration:none; }
+.tile:hover { border-color:color-mix(in srgb, var(--ink) 20%, var(--line)); }
+.tile .lg { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:var(--line-2); flex:none; }
+.tile .lg svg { width:20px; height:20px; }
+.tile b { display:block; font-size:14px; } .tile span { font-size:12px; color:var(--mute); }
+
+/* 卡片 */
+.card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); margin-bottom:18px; box-shadow:var(--sh-1); scroll-margin-top:20px; }
+.card-hd { display:flex; align-items:center; gap:14px; padding:18px 20px; border-bottom:1px solid var(--line-2); }
+.card-hd .lg { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:var(--line-2); flex:none; }
+.card-hd .lg svg { width:22px; height:22px; }
+.card-hd h2 { margin:0; font-size:16px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.card-hd p { margin:2px 0 0; color:var(--mute); font-size:13px; }
+.card-hd .grow { flex:1; min-width:0; }
+.card-bd { padding:18px 20px 6px; }
+.card-ft { display:flex; align-items:center; gap:10px; padding:14px 20px; border-top:1px solid var(--line-2); flex-wrap:wrap; }
+.card-ft .msg { flex:1; min-width:200px; font-size:13px; color:var(--mute); display:flex; align-items:center; gap:6px; }
+.card-ft .msg.ok { color:var(--ok); } .card-ft .msg.bad { color:var(--brand); }
+.card-ft .msg code { color:var(--mute); }
+.pill { font-size:12px; font-weight:600; padding:2px 10px; border-radius:999px; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
+.pill::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.pill.on { background:color-mix(in srgb, var(--ok) 14%, transparent); color:var(--ok); }
+.pill.off { background:color-mix(in srgb, var(--warn) 14%, transparent); color:var(--warn); }
+.pill.none { background:var(--line-2); color:var(--mute); }
+.fields { display:grid; grid-template-columns:1fr 1fr; gap:4px 16px; }
+.field { display:block; margin-bottom:14px; }
+.field.full { grid-column:1/-1; }
+.field > span { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-2); margin-bottom:6px; font-weight:500; }
+.field > span .src { font-size:11px; font-weight:500; padding:0 7px; border-radius:999px; background:var(--line-2); color:var(--mute); }
+.field > span .src.env { background:color-mix(in srgb, var(--info) 12%, transparent); color:var(--info); }
+.field > span .act { margin-left:auto; font-size:12px; color:var(--brand); font-weight:500; }
+.field small { display:block; color:var(--mute); font-size:12px; margin-top:5px; }
+.inp { width:100%; height:42px; padding:0 13px; border:1.5px solid var(--line); border-radius:var(--r-md); background:var(--card); outline:0; transition:border-color .15s, box-shadow .15s; font-size:14px; }
+.inp.mono { font-family:var(--mono); font-size:13px; }
+.inp:focus { border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb, var(--brand) 13%, transparent); }
+.inp-wrap { position:relative; } .inp-wrap .inp { padding-right:44px; }
+.eye { position:absolute; right:5px; top:5px; width:32px; height:32px; border-radius:8px; display:grid; place-items:center; color:var(--mute); }
+.eye:hover { background:var(--line-2); }
+.copybox { background:var(--line-2); border-radius:var(--r-md); padding:6px 14px; margin-bottom:16px; }
+.copybox h4 { margin:8px 0 2px; font-size:12px; color:var(--mute); font-weight:600; }
+.crow { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line); }
+.crow:last-child { border:0; }
+.crow > span { width:132px; flex:none; font-size:12.5px; color:var(--ink-2); }
+.crow code { flex:1; min-width:0; overflow-wrap:anywhere; color:var(--ink); }
+.copy { font-size:12px; color:var(--mute); padding:3px 9px; border-radius:6px; border:1px solid var(--line); background:var(--card); flex:none; }
+.copy:hover { color:var(--ink); } .copy.done { color:var(--ok); border-color:currentColor; }
+details.help { margin:0 0 14px; border:1px solid var(--line-2); border-radius:var(--r-md); padding:0 14px; }
+details.help summary { cursor:pointer; padding:10px 0; font-size:13px; color:var(--ink-2); font-weight:500; list-style:none; display:flex; align-items:center; gap:6px; }
+details.help summary::-webkit-details-marker { display:none; }
+details.help summary::before { content:"›"; font-size:16px; transition:transform .15s; display:inline-block; width:10px; }
+details.help[open] summary::before { transform:rotate(90deg); }
+details.help ol { margin:0 0 12px; padding-left:22px; color:var(--ink-2); font-size:13px; } details.help li { margin:3px 0; }
+details.help a { color:var(--info); }
+.note { font-size:12.5px; border-radius:var(--r-md); padding:10px 14px; margin-bottom:14px; display:flex; gap:8px; }
+.note.warn { background:color-mix(in srgb, var(--warn) 10%, transparent); color:color-mix(in srgb, var(--warn) 75%, var(--ink)); }
+.note.info { background:color-mix(in srgb, var(--info) 8%, transparent); color:color-mix(in srgb, var(--info) 70%, var(--ink)); }
+.note svg { width:16px; height:16px; margin-top:1px; }
+
+.switch { position:relative; display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--ink-2); user-select:none; }
+.switch input { appearance:none; width:42px; height:24px; border-radius:12px; background:var(--line); position:relative; transition:background .2s; cursor:pointer; margin:0; flex:none; }
+.switch input::after { content:""; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s var(--ease); }
+.switch input:checked { background:var(--ok); } .switch input:checked::after { transform:translateX(18px); }
+.switch input:disabled { opacity:.5; cursor:progress; }
+
+.log { list-style:none; margin:0; padding:4px 20px 12px; }
+.log li { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line-2); font-size:13px; }
+.log li:last-child { border:0; }
+
+/* 汇率 */
+.rate-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-size:18px; font-weight:600; }
+.rate-inp { width:190px; height:60px; font-size:28px; font-weight:750; text-align:center; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+.rate-inp.invalid { border-color:var(--brand); }
+.rate-sub { color:var(--mute); font-size:13px; margin:8px 0 18px; }
+.rate-sub b { color:var(--ink-2); font-variant-numeric:tabular-nums; }
+table.pv { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; margin-bottom:14px; }
+.pv th { text-align:right; font-weight:500; color:var(--mute); padding:8px 12px; border-bottom:1px solid var(--line); font-size:12px; }
+.pv th:first-child, .pv td:first-child { text-align:left; }
+.pv td { text-align:right; padding:9px 12px; border-bottom:1px solid var(--line-2); }
+.pv tr:last-child td { border:0; }
+.pv .new { font-weight:700; }
+.pv .up { color:var(--brand); } .pv .down { color:var(--ok); }
+.pv-wrap { background:var(--line-2); border-radius:var(--r-md); padding:4px 6px; }
+.where { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:6px; }
+.where div { border:1px solid var(--line-2); border-radius:var(--r-md); padding:10px 12px; font-size:12.5px; color:var(--ink-2); }
+.where b { display:block; color:var(--ink); font-size:13px; margin-bottom:2px; }
+@media (max-width:860px) { .where { grid-template-columns:1fr; } .rate-inp { width:100%; } }
+.log time { color:var(--mute); width:130px; flex:none; font-variant-numeric:tabular-nums; font-size:12px; padding-top:1px; }
+.log b { font-weight:600; margin-right:6px; }
+.empty { color:var(--mute); text-align:center; padding:26px 0; font-size:13px; }
+
+/* 代购订单 */
+.nav .badge { margin-left:auto; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--brand); color:#fff; font-size:11.5px; font-weight:700; display:grid; place-items:center; font-variant-numeric:tabular-nums; }
+.ph-row { display:flex; align-items:flex-start; gap:12px; } .ph-row .ph { flex:1; }
+.stabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; margin-bottom:14px; scrollbar-width:none; }
+.stabs button { height:34px; padding:0 13px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink-2); font-size:13px; font-weight:500; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+.stabs button:hover { border-color:color-mix(in srgb, var(--ink) 25%, var(--line)); }
+.stabs button.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.stabs button i { font-style:normal; font-size:11.5px; color:var(--mute); font-variant-numeric:tabular-nums; }
+.stabs button.on i { color:inherit; opacity:.7; }
+.stabs button.hot i { color:var(--brand); font-weight:700; } .stabs button.hot.on i { color:#ffb4ad; opacity:1; }
+.toolbar { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+.toolbar .search { flex:1; min-width:220px; position:relative; }
+.toolbar .search .inp { padding-left:38px; height:40px; border-radius:999px; }
+.toolbar .search svg { position:absolute; left:13px; top:11px; color:var(--mute); }
+.olist { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--sh-1); overflow:hidden; }
+.orow { display:grid; grid-template-columns:60px minmax(0,1fr) 128px 150px 112px; gap:16px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line-2); cursor:pointer; transition:background .12s; }
+.orow:last-child { border:0; }
+.orow:hover { background:color-mix(in srgb, var(--line-2) 60%, transparent); }
+.orow.sel { background:var(--brand-soft); }
+.thumb { width:60px; height:60px; border-radius:10px; object-fit:cover; background:var(--line-2); display:block; }
+.orow .t b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+.orow .t .sub { color:var(--mute); font-size:12px; display:flex; gap:8px; flex-wrap:wrap; margin-top:3px; align-items:center; }
+.tag { font-size:11px; padding:1px 7px; border-radius:6px; background:var(--line-2); color:var(--ink-2); font-weight:500; white-space:nowrap; }
+.tag.auc { background:color-mix(in srgb, var(--warn) 14%, transparent); color:color-mix(in srgb, var(--warn) 80%, var(--ink)); }
+.tag.rm { background:color-mix(in srgb, var(--info) 10%, transparent); color:var(--info); }
+.amt { text-align:right; font-variant-numeric:tabular-nums; } .amt b { display:block; font-size:15px; } .amt span { font-size:12px; color:var(--mute); }
+.who2 { font-size:12.5px; min-width:0; } .who2 b { display:block; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .who2 span { color:var(--mute); font-size:12px; }
+.who2 .late { color:var(--brand); font-weight:600; }
+.oact { display:flex; justify-content:flex-end; }
+.st { font-size:12px; font-weight:600; padding:2px 10px; border-radius:999px; white-space:nowrap; background:var(--line-2); color:var(--ink-2); }
+.st.paid { background:color-mix(in srgb, var(--brand) 12%, transparent); color:var(--brand); }
+.st.purchasing { background:color-mix(in srgb, var(--warn) 15%, transparent); color:color-mix(in srgb, var(--warn) 85%, var(--ink)); }
+.st.purchased, .st.arrived, .st.shipped { background:color-mix(in srgb, var(--info) 12%, transparent); color:var(--info); }
+.st.done { background:color-mix(in srgb, var(--ok) 14%, transparent); color:var(--ok); }
+.st.failed, .st.cancelled, .st.pending_pay { background:var(--line-2); color:var(--mute); }
+.pager { display:flex; justify-content:center; align-items:center; gap:10px; padding:16px; color:var(--mute); font-size:13px; }
+.state { text-align:center; padding:56px 20px; color:var(--mute); }
+.state .em { font-size:34px; margin-bottom:6px; } .state h3 { margin:0 0 4px; color:var(--ink); font-size:16px; }
+@media (max-width:860px) {
+  .orow { grid-template-columns:52px minmax(0,1fr) auto; gap:10px 12px; padding:12px 14px; }
+  .thumb { width:52px; height:52px; }
+  .orow .who2 { grid-column:2 / -1; grid-row:2; }
+  .orow .oact { grid-column:1 / -1; grid-row:3; justify-content:stretch; } .orow .oact .btn { flex:1; }
+}
+
+/* 订单详情抽屉 */
+dialog { border:0; padding:0; color:var(--ink); background:var(--elev); max-width:none; max-height:none; }
+dialog:not([open]) { display:none !important; }
+dialog::backdrop { background:rgba(10,12,16,.4); backdrop-filter:blur(2px); }
+html:has(dialog[open]) { overflow:hidden; }
+dialog.drawer { position:fixed; inset:0 0 0 auto; margin:0; height:100dvh; width:min(600px, 100vw); box-shadow:var(--sh-2); display:flex; flex-direction:column; animation:slide .28s var(--ease); }
+@keyframes slide { from { transform:translateX(40px); opacity:0; } }
+.dw-hd { display:flex; align-items:center; gap:10px; padding:16px 20px; border-bottom:1px solid var(--line); }
+.dw-hd h3 { margin:0; font-size:16px; flex:1; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.dw-hd h3 code { font-size:13px; color:var(--mute); font-weight:500; }
+.x { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:var(--mute); } .x:hover { background:var(--line-2); color:var(--ink); }
+.dw-bd { flex:1; overflow-y:auto; padding:18px 20px 30px; }
+.dw-ft { border-top:1px solid var(--line); padding:14px 20px; background:var(--elev); }
+.dsec { margin-bottom:22px; } .dsec > h4 { margin:0 0 10px; font-size:12px; color:var(--mute); font-weight:600; letter-spacing:.04em; display:flex; align-items:center; gap:8px; }
+.dsec > h4 .act { margin-left:auto; color:var(--info); font-weight:500; letter-spacing:0; font-size:12px; }
+.item-box { display:flex; gap:14px; }
+.item-box img { width:108px; height:108px; border-radius:12px; object-fit:cover; background:var(--line-2); flex:none; }
+.item-box .t { min-width:0; flex:1; } .item-box .t b { display:block; font-size:15px; line-height:1.45; margin-bottom:6px; }
+.item-box .t .sub { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.item-box .btns { display:flex; gap:8px; flex-wrap:wrap; }
+.chk { margin-top:12px; font-size:12.5px; border-radius:var(--r-md); padding:9px 12px; display:flex; gap:8px; align-items:flex-start; }
+.chk svg { width:16px; height:16px; margin-top:1px; }
+.chk.ok { background:color-mix(in srgb, var(--ok) 10%, transparent); color:color-mix(in srgb, var(--ok) 80%, var(--ink)); }
+.chk.bad { background:color-mix(in srgb, var(--brand) 9%, transparent); color:color-mix(in srgb, var(--brand) 80%, var(--ink)); }
+.chk.unk { background:var(--line-2); color:var(--ink-2); }
+.kv { display:grid; grid-template-columns:112px 1fr; gap:7px 12px; font-size:13px; }
+.kv dt { color:var(--mute); } .kv dd { margin:0; font-variant-numeric:tabular-nums; min-width:0; overflow-wrap:anywhere; }
+.kv dd .up { color:var(--brand); font-weight:600; } .kv dd .down { color:var(--ok); font-weight:600; }
+.remark { background:color-mix(in srgb, var(--warn) 10%, transparent); border-radius:var(--r-md); padding:10px 12px; font-size:13px; color:color-mix(in srgb, var(--warn) 70%, var(--ink)); margin-top:10px; }
+.timeline { list-style:none; margin:0; padding:0 0 0 4px; }
+.timeline li { position:relative; padding:0 0 14px 20px; font-size:13px; }
+.timeline li::before { content:""; position:absolute; left:0; top:6px; width:9px; height:9px; border-radius:50%; background:var(--line); box-shadow:0 0 0 3px var(--elev); }
+.timeline li::after { content:""; position:absolute; left:4px; top:16px; bottom:0; width:1px; background:var(--line); }
+.timeline li:last-child::after { display:none; }
+.timeline li:last-child::before { background:var(--brand); }
+.timeline li b { font-weight:600; margin-right:6px; } .timeline time { color:var(--mute); font-size:12px; margin-left:6px; }
+.timeline li div { color:var(--ink-2); font-size:12.5px; margin-top:1px; }
+.timeline li.n::before { background:var(--card); border:2px solid var(--info); width:5px; height:5px; }
+.aform { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+.aform .field.full { grid-column:1/-1; }
+.aform .inp { height:40px; }
+.aform textarea.inp { height:64px; padding:9px 12px; resize:vertical; }
+.abtns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; align-items:center; }
+.abtns .hint { margin-right:auto; font-size:12.5px; color:var(--mute); }
+.reasons { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.reasons label { cursor:pointer; } .reasons input { position:absolute; opacity:0; }
+.reasons span { display:inline-block; padding:6px 12px; border-radius:999px; border:1px solid var(--line); font-size:13px; }
+.reasons input:checked + span { border-color:var(--brand); background:var(--brand-soft); color:var(--brand); font-weight:600; }
+.reasons input:focus-visible + span { outline:2px solid var(--brand); outline-offset:2px; }
+.addr-line { display:flex; gap:8px; align-items:flex-start; }
+.addr-line div { flex:1; }
+@media (max-width:860px) { .aform { grid-template-columns:1fr; } .item-box img { width:84px; height:84px; } }
+
+/* 登录 / 无权限 */
+.gate { min-height:100vh; display:grid; place-items:center; padding:24px; }
+.gate-card { width:min(420px, 100%); background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:var(--sh-2); padding:28px; }
+.gate-card .brand { padding:0 0 20px; }
+.gate-card h1 { margin:0 0 4px; font-size:21px; } .gate-card > p { margin:0 0 20px; color:var(--mute); font-size:13px; }
+.gate-card .btn { width:100%; height:44px; }
+.err { color:var(--brand); font-size:13px; min-height:20px; margin:-4px 0 8px; }
+.err:empty { min-height:0; margin:0; }
+.hintbox { background:var(--line-2); border-radius:var(--r-md); padding:12px 14px; font-size:12.5px; color:var(--ink-2); margin-bottom:16px; }
+.hintbox code { display:block; margin-top:4px; overflow-wrap:anywhere; }
+.links { display:flex; justify-content:space-between; margin-top:14px; font-size:13px; }
+.links a, .links button { color:var(--mute); text-decoration:none; } .links a:hover, .links button:hover { color:var(--ink); }
+
+.toasts { margin:0; border:0; padding:0; background:transparent; overflow:visible; inset:auto; width:max-content; max-width:90vw;
+  position:fixed; left:50%; bottom:28px; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; align-items:center; z-index:100; pointer-events:none; }
+.toast { background:rgba(22,24,29,.92); color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; box-shadow:var(--sh-2); display:flex; gap:8px; align-items:center; animation:tin .3s var(--ease); }
+.toast.out { animation:tout .25s ease forwards; }
+.toast svg { width:16px; height:16px; } .toast.ok svg { color:#4ade80; } .toast.bad svg { color:#ff7b72; }
+@keyframes tin { from { opacity:0; transform:translateY(12px) scale(.96); } }
+@keyframes tout { to { opacity:0; transform:translateY(8px); } }
+.fade { animation:fade .3s var(--ease); } @keyframes fade { from { opacity:0; transform:translateY(6px); } }
+
+@media (max-width:860px) {
+  .app { grid-template-columns:1fr; }
+  .side { position:sticky; z-index:5; height:auto; flex-direction:row; align-items:center; padding:10px 14px; border-right:0; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .brand { padding:0 8px 0 0; } .brand small, .nav-h, .side .brand > span:last-child { display:none; }
+  .nav { white-space:nowrap; padding:8px 10px; }
+  .side-ft { margin:0 0 0 auto; border:0; padding:0; } .side-ft .who { display:none; }
+  .main { padding:22px 16px 60px; }
+  .tiles { grid-template-columns:1fr; }
+  .fields { grid-template-columns:1fr; }
+  .crow { flex-wrap:wrap; } .crow > span { width:100%; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M17 6l2 2M14 9l2 2"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9h16l-1-5H5L4 9zM5 9v11h14V9M9 20v-6h6v6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-yen" viewBox="0 0 24 24"><path d="m6 3 6 8 6-8M12 11v10M7 12h10M7 16h10"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3z"/></symbol>
+  <symbol id="i-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+  <symbol id="i-wechat" viewBox="0 0 24 24"><path fill="#07c160" stroke="none" d="M9.1 3.5C4.9 3.5 1.5 6.3 1.5 9.8c0 2 1.1 3.8 2.9 4.9l-.7 2.2 2.6-1.4c.9.3 1.8.4 2.8.4h.5a5.5 5.5 0 0 1-.2-1.5c0-3.4 3.3-6.1 7.4-6.1h.5C16.6 5.4 13.2 3.5 9.1 3.5zM6.6 8.6a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm5 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm11 5.8c0-2.9-2.9-5.2-6.4-5.2s-6.4 2.3-6.4 5.2 2.9 5.2 6.4 5.2c.8 0 1.5-.1 2.2-.3l2.1 1.1-.6-1.8c1.6-1 2.7-2.5 2.7-4.2zm-8.5-.9a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6zm4.2 0a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6z"/></symbol>
+</svg>
+<div id="root"></div>
+<dialog class="drawer" id="dw" aria-labelledby="dwTitle"></dialog>
+<div class="toasts" id="toasts" popover="manual" aria-live="polite"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico = (id, cls = 'i') => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+const brand = `<div class="brand"><span class="brand-mark">煤</span><span>管理后台<small>煤炉市集</small></span></div>`;
+function toast(text, kind = 'ok'){
+  const box = $('#toasts'), el = document.createElement('div');
+  el.className = 'toast ' + kind; el.innerHTML = ico(kind === 'ok' ? 'check' : 'alert') + esc(text);
+  box.append(el);
+  if (box.showPopover) { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); }
+  setTimeout(() => { el.classList.add('out'); el.addEventListener('animationend', () => el.remove()); }, 2400);
+}
+async function api(url, body){
+  const r = await fetch(url, body === undefined ? {} : { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.message || '请求失败（' + r.status + '）'), { status: r.status });
+  return d;
+}
+
+// ---------- 入口：未登录 → 登录；非管理员 → 初始化或无权限；管理员 → 后台 ----------
+let me = null, cfg = null;
+async function boot(){
+  me = (await api('/api/me').catch(() => ({}))).user || null;
+  if (!me) return renderLogin();
+  if (!me.isAdmin) return renderNoAccess((await api('/api/admin/bootstrap').catch(() => ({}))).claimable);
+  renderApp();
+}
+
+function renderLogin(){
+  $('#root').innerHTML = `<div class="gate"><div class="gate-card fade">${brand}
+    <h1>登录管理后台</h1><p>使用管理员账号登录</p>
+    <form id="lf">
+      <label class="field"><span>用户名</span><input class="inp" name="username" autocomplete="username" required></label>
+      <label class="field"><span>密码</span><div class="inp-wrap"><input class="inp" name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye aria-label="显示密码">${ico('eye')}</button></div></label>
+      <div class="err" id="lerr"></div>
+      <button class="btn btn-pri">登录</button>
+    </form>
+    <div class="links"><a href="/">← 返回前台</a><a href="/" title="前台登录框支持谷歌 / 微信登录">用第三方账号登录</a></div>
+  </div></div>`;
+  $('[name=username]').focus();
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    const b = e.target.querySelector('button.btn'); b.disabled = true;
+    try { await api('/api/login', Object.fromEntries(new FormData(e.target))); boot(); }
+    catch (err) { $('#lerr').textContent = err.message; b.disabled = false; }
+  };
+}
+
+const whoami = () => `<b>${esc(me.nickname)}</b>${me.nickname !== me.username ? `（@${esc(me.username)}）` : ''}`;
+function renderNoAccess(claimable){
+  $('#root').innerHTML = `<div class="gate"><div class="gate-card fade">${brand}
+    ${claimable ? `<h1>设置首位管理员</h1><p>当前还没有管理员。输入服务器启动日志里的初始化令牌，把 ${whoami()}设为管理员。</p>
+      <div class="hintbox">令牌在服务器日志中，搜索「初始化令牌」：
+        <code>journalctl -u mercari-demo | grep 初始化令牌</code><code>Select-String 初始化令牌 C:\\mercari-demo\\logs\\out.log</code>
+        每次重启会换新令牌，用过一次即失效。</div>
+      <form id="cf"><label class="field"><span>初始化令牌</span><input class="inp mono" name="token" autocomplete="off" spellcheck="false" required></label>
+        <div class="err" id="cerr"></div><button class="btn btn-pri">${ico('shield')}成为管理员</button></form>`
+    : `<h1>没有访问权限</h1><p>当前账号 ${whoami()}不是管理员。请联系管理员，或换一个账号登录。</p>`}
+    <div class="links"><a href="/">← 返回前台</a><button data-logout>切换账号</button></div>
+  </div></div>`;
+  const f = $('#cf');
+  if (f) f.onsubmit = async e => {
+    e.preventDefault();
+    const b = f.querySelector('button.btn'); b.disabled = true;
+    try { await api('/api/admin/claim', { token: f.token.value }); toast('你已成为管理员'); boot(); }
+    catch (err) { $('#cerr').textContent = err.message; b.disabled = false; }
+  };
+}
+
+// ---------- 后台框架 ----------
+function renderApp(){
+  const ch = esc(([...me.nickname][0] || '?').toUpperCase());
+  $('#root').innerHTML = `<div class="app">
+    <aside class="side">${brand}
+      <div class="nav-h">业务</div>
+      <a class="nav" href="#orders" data-nav="orders">${ico('box')}代购订单<span class="badge" id="navBadge" hidden></span></a>
+      <div class="nav-h">系统设置</div>
+      <a class="nav" href="#oauth" data-nav="oauth">${ico('key')}第三方登录</a>
+      <a class="nav" href="#rate" data-nav="rate">${ico('yen')}汇率设置</a>
+      <div class="nav-h">站点</div>
+      <a class="nav" href="/" target="_blank" rel="noopener">${ico('store')}打开前台</a>
+      <div class="side-ft"><span class="avatar">${me.avatar ? `<img src="${esc(me.avatar)}" alt="" onerror="this.parentNode.textContent='${ch.replace(/'/g, '')}'">` : ch}</span>
+        <div class="who"><b>${esc(me.nickname)}</b><span>管理员</span></div>
+        <button class="btn btn-ghost btn-sm" data-logout title="退出登录">${ico('out')}</button></div>
+    </aside>
+    <main class="main" id="main"><div class="empty"><span class="spin" style="display:inline-block"></span></div></main>
+  </div>`;
+  route();
+  pollCounts();
+}
+
+// ---------- 第三方登录配置 ----------
+const META = {
+  google: { title:'谷歌登录', sub:'所有浏览器可用；国内用户需能访问 Google', logo:'<svg><use href="#i-google"/></svg>', idLabel:'客户端 ID', secretLabel:'客户端密钥',
+    idPh:'xxxxxxxx.apps.googleusercontent.com', console:'https://console.cloud.google.com/apis/credentials',
+    steps:['在 Google Cloud 控制台新建项目，配置「OAuth 同意屏幕」（用户类型：外部）','「凭据 → 创建凭据 → OAuth 客户端 ID」，应用类型选「Web 应用」','把下方的「JavaScript 来源」和「重定向 URI」原样填进去','创建后复制客户端 ID 和客户端密钥填到这里；正式上线前在同意屏幕点「发布应用」'] },
+  wechat: { title:'微信扫码登录', sub:'电脑浏览器：跳转微信二维码，手机扫码确认', logo:'<svg class="i"><use href="#i-wechat"/></svg>', idLabel:'AppID', secretLabel:'AppSecret',
+    idPh:'wx 开头的 18 位', console:'https://open.weixin.qq.com/',
+    steps:['在微信开放平台完成开发者资质认证（企业，300 元/年）','「管理中心 → 网站应用 → 创建网站应用」，网站需已 ICP 备案','审核通过后，在应用详情把「授权回调域」设为下方的域名（只填域名）','复制 AppID 和 AppSecret 填到这里'] },
+  wechatMp: { title:'微信内免扫码', sub:'在微信里打开本站时直接授权（服务号网页授权，可选）', logo:'<svg class="i"><use href="#i-wechat"/></svg>', idLabel:'AppID', secretLabel:'AppSecret',
+    idPh:'服务号的 AppID', console:'https://mp.weixin.qq.com/',
+    steps:['登录已认证的服务号，「设置与开发 → 基本配置」获取 AppID / AppSecret，并把服务器出口 IP 加入白名单','「公众号设置 → 功能设置 → 网页授权域名」填下方域名，把下载的 MP_verify_xxx.txt 中的 xxx 填到「域名校验码」，保存后再回平台点确认','在开放平台「管理中心 → 公众号」把服务号绑定到网站应用所在账号，同一用户在电脑和微信里才会识别为同一账号'] },
+};
+const SRC = { admin:'后台', env:'环境变量' };
+
+async function loadOAuth(){
+  try { cfg = await api('/api/admin/oauth'); if (curSection === 'oauth') renderOAuth(); }
+  catch (e) { if (e.status === 401 || e.status === 403) return boot(); $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function statusOf(c){ return c.active ? ['on', '已启用'] : c.configured ? ['off', '已停用'] : ['none', '未配置']; }
+const copyRow = (label, value) => `<div class="crow"><span>${label}</span><code>${esc(value)}</code><button type="button" class="copy" data-copy="${esc(value)}">复制</button></div>`;
+
+function renderOAuth(){
+  const s = cfg.site;
+  const srcSite = s.publicUrl ? '后台' : s.envPublicUrl ? '环境变量' : '按当前访问地址自动识别';
+  const insecure = /^http:\/\//.test(s.effective) && !/\/\/(localhost|127\.0\.0\.1)(:|$)/.test(s.effective);
+  $('#main').innerHTML = `<div class="fade">
+    <div class="ph"><h1>第三方登录</h1><p>配置后，前台登录框会出现对应的登录按钮。保存后立即生效，无需重启服务。</p></div>
+    <div class="tiles">${['google', 'wechat', 'wechatMp'].map(k => { const [c, t] = statusOf(cfg[k]); return `<a class="tile" href="javascript:" data-jump="card-${k}"><span class="lg">${META[k].logo}</span><div style="flex:1;min-width:0"><b>${META[k].title}</b><span class="pill ${c}">${t}</span></div></a>`; }).join('')}</div>
+
+    <section class="card" id="card-site">
+      <div class="card-hd"><span class="lg">${ico('globe')}</span><div class="grow"><h2>站点地址</h2><p>回调地址由它生成，必须和各平台后台填写的完全一致（协议、域名、端口）</p></div></div>
+      <div class="card-bd">
+        ${insecure ? `<div class="note warn">${ico('alert')}<span>当前地址是 http。正式环境请先配置 HTTPS：谷歌只接受 https 回调（localhost 除外），Cookie 也更安全。</span></div>` : ''}
+        <label class="field"><span>对外访问地址<span class="src ${s.publicUrl ? '' : 'env'}">生效：${srcSite}</span></span>
+          <input class="inp mono" id="siteUrl" value="${esc(s.publicUrl)}" placeholder="${esc(s.envPublicUrl || s.detected)}" spellcheck="false">
+          <small>当前生效：<code>${esc(s.effective)}</code>。留空则使用环境变量 PUBLIC_URL，再没有就按访问地址自动识别（经过 CDN / 反向代理时可能不准）。</small></label>
+      </div>
+      <div class="card-ft"><span class="msg" id="msg-site"></span><button class="btn btn-pri" data-save="site" disabled>保存</button></div>
+    </section>
+
+    ${['google', 'wechat', 'wechatMp'].map(providerCard).join('')}
+
+    <section class="card"><div class="card-hd"><div class="grow"><h2>最近修改</h2><p>谁在什么时候改了哪些配置（不记录密钥内容）</p></div></div>
+      ${cfg.audit.length ? `<ul class="log">${cfg.audit.map(a => `<li><time>${new Date(a.t).toLocaleString('zh-CN', { dateStyle:'short', timeStyle:'short' })}</time><div><b>@${esc(a.user)}</b>${esc(a.detail)}</div></li>`).join('')}</ul>` : '<div class="empty">还没有修改记录</div>'}
+    </section></div>`;
+  bindDirty();
+}
+
+function providerCard(k){
+  const c = cfg[k], m = META[k], [sc, st] = statusOf(c);
+  const idSrc = c.idSrc ? `<span class="src ${c.idSrc}">${SRC[c.idSrc]}</span>` : '';
+  const secSrc = c.secretSrc ? `<span class="src ${c.secretSrc}">${SRC[c.secretSrc]}</span>` : '';
+  const secretPh = c.secretSet ? `已设置 ${c.secretHint}${c.secretSrc === 'env' ? '（环境变量）' : ''} · 留空不修改` : '未设置';
+  const envNote = (c.idSrc === 'env' || c.secretSrc === 'env') ? `<div class="note info">${ico('alert')}<span>部分值来自环境变量 <code>${c.envKeys.join('</code> / <code>')}</code>。在这里填写会覆盖环境变量；清空后台的值则恢复使用环境变量。</span></div>` : '';
+  const plat = k === 'google'
+    ? copyRow('已获授权的 JavaScript 来源', c.origin) + copyRow('已获授权的重定向 URI', c.redirectUri)
+    : copyRow(k === 'wechat' ? '授权回调域' : '网页授权域名', c.callbackDomain);
+  return `<section class="card" id="card-${k}" data-k="${k}">
+    <div class="card-hd"><span class="lg">${m.logo}</span>
+      <div class="grow"><h2>${m.title}<span class="pill ${sc}">${st}</span></h2><p>${m.sub}</p></div>
+      <label class="switch" title="停用后前台不显示该登录方式，已有账号不受影响"><input type="checkbox" data-enable="${k}" ${c.enabled ? 'checked' : ''}><span>${c.enabled ? '启用' : '停用'}</span></label>
+    </div>
+    <div class="card-bd">
+      ${envNote}
+      <div class="fields">
+        <label class="field"><span>${m.idLabel}${idSrc}</span><input class="inp mono" data-f="id" value="${esc(c.idSrc === 'admin' ? c.id : '')}" placeholder="${esc(c.idSrc === 'env' ? c.id : m.idPh)}" spellcheck="false" autocomplete="off"></label>
+        <label class="field"><span>${m.secretLabel}${secSrc}${c.secretSrc === 'admin' ? `<button type="button" class="act" data-clear="${k}">清除</button>` : ''}</span>
+          <div class="inp-wrap"><input class="inp mono" data-f="secret" type="password" placeholder="${esc(secretPh)}" spellcheck="false" autocomplete="new-password"><button type="button" class="eye" data-eye aria-label="显示">${ico('eye')}</button></div></label>
+        ${k === 'wechatMp' ? `<label class="field full"><span>域名校验码${c.verifySrc ? `<span class="src ${c.verifySrc}">${SRC[c.verifySrc]}</span>` : ''}</span>
+          <input class="inp mono" data-f="verify" value="${esc(c.verifySrc === 'admin' ? c.verify : '')}" placeholder="${esc(c.verifySrc === 'env' ? c.verify : 'MP_verify_xxx.txt 中的 xxx，或直接粘贴文件名')}" spellcheck="false">
+          <small>${c.verify ? `本站已在 <a href="/MP_verify_${esc(c.verify)}.txt" target="_blank" rel="noopener"><code>/MP_verify_${esc(c.verify)}.txt</code></a> 提供校验文件，无需上传` : '填写后本站会自动提供校验文件，无需上传到服务器'}</small></label>` : ''}
+      </div>
+      <div class="copybox"><h4>在平台后台填写</h4>${plat}</div>
+      <details class="help"><summary>如何获取 ${m.idLabel} 和 ${m.secretLabel}</summary><ol>${m.steps.map(x => `<li>${x}</li>`).join('')}<li>平台入口：<a href="${m.console}" target="_blank" rel="noopener">${m.console}</a></li></ol></details>
+    </div>
+    <div class="card-ft"><span class="msg" id="msg-${k}"></span>
+      <button class="btn btn-sec" data-test="${k}" ${c.configured ? '' : 'disabled'}>检测配置</button>
+      <button class="btn btn-pri" data-save="${k}" disabled>保存</button></div>
+  </section>`;
+}
+
+// 有改动才能保存；离开页面时提醒未保存
+function bindDirty(){
+  const upd = card => { const k = card.dataset.k || 'site';
+    const dirty = k === 'site' ? $('#siteUrl').value.trim() !== cfg.site.publicUrl
+      : [...card.querySelectorAll('[data-f]')].some(i => i.dataset.f === 'secret' ? i.value.trim() : i.value.trim() !== (i.defaultValue || ''));
+    card.querySelector('[data-save]').disabled = !dirty;
+    if (k !== 'site') { const id = card.querySelector('[data-f=id]').value.trim() || cfg[k].id, sec = card.querySelector('[data-f=secret]').value.trim() || cfg[k].secretSet;
+      card.querySelector('[data-test]').disabled = !(id && sec); }
+  };
+  document.querySelectorAll('.card').forEach(card => card.addEventListener('input', () => upd(card)));
+}
+const anyDirty = () => [...document.querySelectorAll('[data-save]')].some(b => !b.disabled) || (!!$('#rateInp') && parseRate().v !== rcfg.value);
+addEventListener('beforeunload', e => { if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+function setMsg(k, text, kind = '', raw = ''){
+  const el = $('#msg-' + k); if (!el) return;
+  el.className = 'msg ' + kind;
+  el.innerHTML = (kind ? ico(kind === 'ok' ? 'check' : 'alert') : '') + `<span>${esc(text)}${raw ? ` <code>${esc(raw)}</code>` : ''}</span>`;
+}
+async function busy(btn, fn){
+  const html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try { return await fn(); } finally { btn.innerHTML = html; btn.disabled = false; }
+}
+async function saveCard(k, extra = {}){
+  const card = $('#card-' + k);
+  const body = { provider: k, ...extra };
+  if (k === 'site') body.publicUrl = $('#siteUrl').value;
+  else if (!('enabled' in extra) && !extra.clearSecret) card.querySelectorAll('[data-f]').forEach(i => { if (i.dataset.f !== 'secret' || i.value.trim()) body[i.dataset.f] = i.value; });
+  const y = scrollY;
+  const d = await api('/api/admin/oauth', body);
+  // 保留其他卡片里还没保存的输入
+  const pending = [...document.querySelectorAll('.card[data-k]')].filter(c => c.dataset.k !== k).map(c => [c.dataset.k, [...c.querySelectorAll('[data-f]')].map(i => [i.dataset.f, i.value, i.defaultValue])]);
+  cfg = d; renderOAuth(); scrollTo(0, y);
+  pending.forEach(([pk, fs]) => fs.forEach(([f, v, dv]) => { const i = $(`#card-${pk} [data-f=${f}]`); if (i && v !== dv) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } }));
+  return d;
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-save],[data-test],[data-clear],[data-copy],[data-eye],[data-logout]');
+  if (!t) return;
+  const d = t.dataset;
+  try {
+    if (d.eye !== undefined) { const i = t.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; }
+    else if (d.copy !== undefined) { await navigator.clipboard.writeText(d.copy).catch(() => {}); const old = t.dataset.label || (t.dataset.label = t.textContent); t.textContent = '已复制'; t.classList.add('done'); setTimeout(() => { t.textContent = old; t.classList.remove('done'); }, 1500); }
+    else if (d.logout !== undefined) { if (anyDirty() && !confirm('有未保存的修改，确定退出？')) return; await api('/api/logout', {}); boot(); }
+    else if (d.save) {
+      const r = await busy(t, () => saveCard(d.save));
+      if (r.changed) { toast('已保存，立即生效'); setMsg(d.save, '已保存', 'ok'); }
+    }
+    else if (d.clear) {
+      if (!confirm('清除后台保存的密钥？' + (cfg[d.clear].envKeys ? '（如环境变量里有，将恢复使用环境变量）' : ''))) return;
+      await saveCard(d.clear, { clearSecret: true }); toast('已清除密钥');
+    }
+    else if (d.test) {
+      const card = $('#card-' + d.test);
+      setMsg(d.test, '正在向平台验证…');
+      const r = await busy(t, () => api('/api/admin/oauth/test', { provider: d.test, id: card.querySelector('[data-f=id]').value, secret: card.querySelector('[data-f=secret]').value }));
+      setMsg(d.test, r.msg, r.ok ? 'ok' : 'bad', r.raw);
+    }
+  } catch (err) {
+    if (err.status === 401 || err.status === 403) return boot();
+    const k = d.save || d.test || d.clear;
+    k ? setMsg(k, err.message, 'bad') : toast(err.message, 'bad');
+  }
+});
+document.addEventListener('change', async e => {
+  const i = e.target.closest('[data-enable]'); if (!i) return;
+  const k = i.dataset.enable; i.disabled = true;
+  try { await saveCard(k, { enabled: i.checked }); toast(`${META[k].title}已${i.checked ? '启用' : '停用'}`); }
+  catch (err) { i.checked = !i.checked; i.disabled = false; toast(err.message, 'bad'); }
+});
+// 改了数值后按回车直接保存
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.card .inp')) { const b = e.target.closest('.card').querySelector('[data-save]'); if (!b.disabled) b.click(); } });
+
+// ---------- 页面切换（#oauth / #rate） ----------
+const SECTIONS = { orders: () => loadOrders(), oauth: () => loadOAuth(), rate: () => loadRate() };
+let curSection = null;
+function route(){
+  const sec = SECTIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'orders';
+  if ($('#dw').open) $('#dw').close();
+  curSection = sec;
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === sec));
+  $('#main').innerHTML = '<div class="empty"><span class="spin" style="display:inline-block"></span></div>';
+  scrollTo(0, 0);
+  SECTIONS[sec]();
+}
+addEventListener('hashchange', () => {
+  if (!me || !me.isAdmin || !$('#main')) return;
+  if (location.hash.slice(1) === curSection) return;
+  if (anyDirty() && !confirm('当前页面有未保存的修改，确定离开？')) { history.replaceState(null, '', '#' + curSection); return; }
+  route();
+});
+document.addEventListener('click', e => { const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); $('#' + j.dataset.jump)?.scrollIntoView({ behavior:'smooth' }); } });
+
+// ---------- 汇率设置 ----------
+let rcfg = null;
+const RSRC = { admin:'后台设置', env:'环境变量 RATE', default:'程序默认值' };
+const SAMPLES = [300, 1000, 3000, 10000, 50000];
+const fmt2 = n => (+n).toLocaleString('zh-CN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const yenToRmb = (jpy, r) => Math.round(jpy * r) / 100;
+async function loadRate(){
+  try { rcfg = await api('/api/admin/rate'); if (curSection === 'rate') renderRate(); }
+  catch (e) { if (e.status === 401 || e.status === 403) return boot(); $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function renderRate(){
+  const r = rcfg;
+  const fallback = r.envValue ? `环境变量 RATE（${r.envValue}）` : `程序默认值（${r.defaultValue}）`;
+  $('#main').innerHTML = `<div class="fade">
+    <div class="ph"><h1>汇率设置</h1><p>前台所有人民币价格都由日元按这里的汇率换算，保存后立即生效，无需重启服务。</p></div>
+    <section class="card" id="card-rate">
+      <div class="card-hd"><span class="lg">${ico('yen')}</span>
+        <div class="grow"><h2>当前汇率<span class="pill ${r.src === 'admin' ? 'on' : 'none'}">${RSRC[r.src]}</span></h2>
+          <p>${r.updated ? `更新于 ${new Date(r.updated).toLocaleString('zh-CN')} · @${esc(r.by)}` : `尚未在后台设置，正在使用${RSRC[r.src]}`}</p></div></div>
+      <div class="card-bd">
+        <div class="rate-row"><span>100 日元 =</span><input class="inp rate-inp" id="rateInp" inputmode="decimal" autocomplete="off" value="${r.value}" aria-label="每 100 日元兑人民币"><span>人民币</span></div>
+        <div class="rate-sub" id="rateSub"></div>
+        <div class="note warn" id="rateWarn" hidden>${ico('alert')}<span></span></div>
+        <div class="pv-wrap"><table class="pv"><thead><tr><th>商品价</th><th>当前</th><th>修改后</th><th>变化</th></tr></thead><tbody id="pvBody"></tbody></table></div>
+        <div class="where" style="margin-top:14px">
+          <div><b>商品价格</b>搜索列表、详情页、收藏里的人民币价</div>
+          <div><b>价格筛选</b>按人民币筛选时换算成日元查询</div>
+          <div><b>新订单</b>下单时按当时汇率计算并记入订单；已有订单不变</div>
+        </div>
+      </div>
+      <div class="card-ft"><span class="msg" id="msg-rate"></span>
+        ${r.src === 'admin' ? `<button class="btn btn-ghost" id="rateReset" title="删除后台设置，改用${esc(fallback)}">恢复为${r.envValue ? '环境变量' : '默认值'}</button>` : ''}
+        <button class="btn btn-pri" id="rateSave" disabled>保存</button></div>
+    </section>
+    <section class="card"><div class="card-hd"><div class="grow"><h2>修改记录</h2><p>最近 15 次</p></div></div>
+      ${r.history.length ? `<ul class="log">${r.history.map(a => `<li><time>${new Date(a.t).toLocaleString('zh-CN', { dateStyle:'short', timeStyle:'short' })}</time><div><b>@${esc(a.user)}</b>${esc(a.detail)}</div></li>`).join('')}</ul>` : '<div class="empty">还没有修改记录</div>'}
+    </section></div>`;
+  const inp = $('#rateInp');
+  inp.oninput = () => updateRatePreview();
+  inp.onkeydown = e => { if (e.key === 'Enter' && !$('#rateSave').disabled) $('#rateSave').click(); };
+  $('#rateSave').onclick = saveRate;
+  if ($('#rateReset')) $('#rateReset').onclick = resetRate;
+  updateRatePreview();
+}
+function parseRate(){
+  const raw = $('#rateInp').value.trim().replace(/[，,]/g, '.');
+  const v = Math.round(+raw * 1e4) / 1e4;
+  if (!raw || !(v > 0)) return { err: '请输入数字' };
+  if (v < rcfg.min || v > rcfg.max) return { v, err: `应在 ${rcfg.min} – ${rcfg.max} 之间（每 100 日元兑人民币）` };
+  return { v };
+}
+function updateRatePreview(){
+  const cur = rcfg.value, { v, err } = parseRate();
+  const nv = err ? null : v;
+  $('#rateInp').classList.toggle('invalid', !!err);
+  $('#rateSub').innerHTML = err ? `<span style="color:var(--brand)">${esc(err)}</span>`
+    : `相当于 1 人民币 ≈ <b>${(100 / nv).toFixed(2)}</b> 日元 · 最多 4 位小数`;
+  const pct = nv ? (nv - cur) / cur * 100 : 0;
+  const w = $('#rateWarn');
+  w.hidden = !(nv && Math.abs(pct) > 10);
+  if (!w.hidden) w.querySelector('span').textContent = `比当前汇率${pct > 0 ? '高' : '低'} ${Math.abs(pct).toFixed(1)}%，请确认没有填错（这里填的是「100 日元兑多少人民币」）。`;
+  $('#pvBody').innerHTML = SAMPLES.map(j => {
+    const a = yenToRmb(j, cur), b = nv ? yenToRmb(j, nv) : null, d = b === null ? 0 : b - a;
+    return `<tr><td>${j.toLocaleString()} 円</td><td>¥${fmt2(a)}</td><td class="new">${b === null ? '—' : '¥' + fmt2(b)}</td>
+      <td class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${b === null || !d ? '—' : (d > 0 ? '+' : '−') + '¥' + fmt2(Math.abs(d))}</td></tr>`;
+  }).join('');
+  $('#rateSave').disabled = !nv || (nv === cur && rcfg.src === 'admin');
+  $('#rateSave').textContent = nv && nv === cur && rcfg.src !== 'admin' ? '固定为此汇率' : '保存';
+}
+async function saveRate(){
+  const { v, err } = parseRate(); if (err) return;
+  const pct = Math.abs((v - rcfg.value) / rcfg.value * 100);
+  if (pct > 10 && !confirm(`新汇率 ${v} 与当前 ${rcfg.value} 相差 ${pct.toFixed(1)}%，确定保存？前台价格会立即改变。`)) return;
+  const btn = $('#rateSave');
+  try {
+    const d = await busy(btn, () => api('/api/admin/rate', { value: v }));
+    rcfg = d; renderRate();
+    if (d.changed) { toast('汇率已更新，前台立即生效'); setMsg('rate', '已保存', 'ok'); }
+  } catch (e) { if (e.status === 401 || e.status === 403) return boot(); setMsg('rate', e.message, 'bad'); }
+}
+async function resetRate(){
+  if (!confirm(`删除后台设置的汇率，改用${rcfg.envValue ? `环境变量 RATE（${rcfg.envValue}）` : `程序默认值（${rcfg.defaultValue}）`}？`)) return;
+  try { rcfg = await api('/api/admin/rate', { reset: true }); renderRate(); toast('已恢复'); }
+  catch (e) { setMsg('rate', e.message, 'bad'); }
+}
+
+// ---------- 代购订单 ----------
+const OST = { pending_pay:'待支付', paid:'待采购', purchasing:'采购中', purchased:'已采购', arrived:'已到仓', shipped:'已发货', done:'已完成', failed:'采购失败', cancelled:'已取消' };
+const OTABS = ['paid', 'purchasing', 'purchased', 'arrived', 'shipped', 'done', 'failed', 'cancelled', 'pending_pay', 'all'];
+const OTIP = {
+  paid:'用户已付款，等待采购员接单。按付款先后排列，先付先买',
+  purchasing:'已接单，正在煤炉下单。用户此时不能取消',
+  purchased:'已在煤炉下单付款，等待卖家发货到日本仓库',
+  arrived:'商品已到日本仓库，等待国际发货',
+  shipped:'已国际发货，等待用户确认收货',
+};
+const CARRIERS = ['EMS', '日本邮政 国际小包', '日本邮政 航空 SAL', '佐川急便', '顺丰国际', '集运专线'];
+const LATE_MS = 2 * 3600e3;   // 付款超过 2 小时未接单标红
+let ost = { status:'paid', q:'', mine:false, page:1 }, odata = null, cur = null, counts = null;
+const yen = n => (+n || 0).toLocaleString('zh-CN') + ' 円';
+const rmb = n => '¥' + fmt2(n);
+const tm = t => new Date(t).toLocaleString('zh-CN', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
+function ago(t){
+  const m = Math.floor((Date.now() - t) / 60000);
+  return m < 1 ? '刚刚' : m < 60 ? m + ' 分钟' : m < 1440 ? Math.floor(m / 60) + ' 小时' : Math.floor(m / 1440) + ' 天';
+}
+
+async function loadOrders(keepScroll){
+  const y = scrollY;
+  try {
+    const qs = new URLSearchParams({ status: ost.status, page: ost.page, ...(ost.q ? { q: ost.q } : {}), ...(ost.mine ? { mine: 1 } : {}) });
+    odata = await api('/api/admin/orders?' + qs);
+    setCounts(odata.counts);
+    if (curSection === 'orders') { renderOrders(); if (keepScroll) scrollTo(0, y); }
+  } catch (e) { if (e.status === 401 || e.status === 403) return boot(); $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function setCounts(c){
+  const prev = counts; counts = c;
+  const b = $('#navBadge'); if (b) { b.hidden = !c.paid; b.textContent = c.paid > 99 ? '99+' : c.paid; }
+  document.title = (c.paid ? `(${c.paid}) ` : '') + '管理后台 · 煤炉市集';
+  return prev;
+}
+// 每 30 秒查一次新订单
+let pollT = null;
+function pollCounts(){
+  clearInterval(pollT);
+  pollT = setInterval(async () => {
+    if (document.hidden || !me || !me.isAdmin) return;
+    try {
+      const { counts: c } = await api('/api/admin/orders/counts');
+      const prev = setCounts(c);
+      if (prev && c.paid > prev.paid) {
+        toast(`新增 ${c.paid - prev.paid} 笔待采购订单`);
+        if (curSection === 'orders' && !$('#dw').open && !document.activeElement.matches('input')) loadOrders(true);
+      }
+    } catch {}
+  }, 30000);
+}
+
+function renderOrders(){
+  const d = odata, c = d.counts;
+  const search = $('#oq') === document.activeElement;
+  $('#main').innerHTML = `<div class="fade">
+    <div class="ph-row"><div class="ph"><h1>代购订单</h1><p>${esc(OTIP[ost.status] || '所有代购订单。用户付款后订单进入「待采购」，由采购员到煤炉完成购买。')}</p></div>
+      <button class="btn btn-sec btn-sm" data-o="reload" title="刷新">${ico('refresh')}刷新</button></div>
+    <div class="stabs" role="tablist">${OTABS.map(k => `<button role="tab" aria-selected="${ost.status === k}" class="${ost.status === k ? 'on' : ''} ${k === 'paid' && c.paid ? 'hot' : ''}" data-o="tab" data-v="${k}">${k === 'all' ? '全部' : OST[k]}<i>${c[k] || 0}</i></button>`).join('')}</div>
+    <div class="toolbar">
+      <form class="search" id="osf">${ico('search')}<input class="inp" id="oq" type="search" value="${esc(ost.q)}" placeholder="订单号、商品名、煤炉商品 ID、用户、收货人、手机号、运单号"></form>
+      <label class="switch"><input type="checkbox" data-o="mine" ${ost.mine ? 'checked' : ''}><span>只看我接的</span></label>
+    </div>
+    ${d.orders.length ? `<div class="olist">${d.orders.map(orow).join('')}</div>
+      ${d.pages > 1 ? `<div class="pager"><button class="btn btn-sec btn-sm" data-o="page" data-v="${d.page - 1}" ${d.page <= 1 ? 'disabled' : ''}>上一页</button>第 ${d.page} / ${d.pages} 页 · 共 ${d.total} 笔<button class="btn btn-sec btn-sm" data-o="page" data-v="${d.page + 1}" ${d.page >= d.pages ? 'disabled' : ''}>下一页</button></div>` : ''}`
+    : `<div class="olist"><div class="state"><div class="em">${ost.q ? '🔍' : ost.status === 'paid' ? '🎉' : '📭'}</div><h3>${ost.q ? '没有匹配的订单' : ost.status === 'paid' ? '待采购队列已清空' : '暂无订单'}</h3>${ost.q ? '换个关键词试试' : ost.status === 'paid' ? '用户付款后，新订单会出现在这里（每 30 秒自动检查）' : ''}</div></div>`}
+  </div>`;
+  if (search) { const i = $('#oq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  $('#osf').onsubmit = e => { e.preventDefault(); ost.q = $('#oq').value.trim(); ost.page = 1; loadOrders(); };
+  $('#oq').oninput = e => { if (!e.target.value && ost.q) { ost.q = ''; ost.page = 1; loadOrders(); } };
+}
+
+function orow(o){
+  const p = o.proc, waitFrom = o.paid || o.created;
+  const waiting = o.status === 'paid' || o.status === 'purchasing';
+  const late = o.status === 'paid' && Date.now() - waitFrom > LATE_MS;
+  const btn = {
+    paid: `<button class="btn btn-pri btn-sm" data-o="claim" data-v="${esc(o.id)}">接单</button>`,
+    purchasing: `<button class="btn btn-pri btn-sm" data-o="open" data-v="${esc(o.id)}">录入采购</button>`,
+    purchased: `<button class="btn btn-sec btn-sm" data-o="open" data-v="${esc(o.id)}">登记到仓</button>`,
+    arrived: `<button class="btn btn-sec btn-sm" data-o="open" data-v="${esc(o.id)}">发货</button>`,
+  }[o.status] || `<span class="st ${o.status}">${OST[o.status]}</span>`;
+  return `<div class="orow ${cur && cur.id === o.id ? 'sel' : ''}" data-o="open" data-v="${esc(o.id)}">
+    <img class="thumb" src="${esc(o.item.thumb)}" alt="" loading="lazy">
+    <div class="t"><b title="${esc(o.item.title)}">${esc(o.item.title)}</b>
+      <div class="sub"><code>${esc(o.id)}</code>${o.item.mode === 'auction' ? '<span class="tag auc">拍卖</span>' : ''}${o.item.seller === 'shop' ? '<span class="tag">店铺</span>' : ''}${o.remark ? '<span class="tag rm" title="' + esc(o.remark) + '">有备注</span>' : ''}${p.check && p.check.status === 'sold_out' ? '<span class="tag auc">已售出</span>' : ''}</div></div>
+    <div class="amt"><b>${o.maxBid ? '≤ ' : ''}${yen(o.jpy)}</b><span>${rmb(o.rmb)}</span></div>
+    <div class="who2"><b>${esc(o.customer.nickname)} <span>@${esc(o.customer.username)}</span></b>
+      <span class="${late ? 'late' : ''}">${waiting ? `${o.status === 'paid' ? '已等待' : '已接单'} ${ago(o.status === 'paid' ? waitFrom : o.log[o.log.length - 1].t)}${p.assignee && o.status === 'purchasing' ? ' · ' + esc(p.assignee.name) : ''}` : tm(o.log[o.log.length - 1].t)}</span></div>
+    <div class="oact">${btn}</div>
+  </div>`;
+}
+
+// ----- 详情抽屉 -----
+let reasons = {}, failOpen = false, dwChanged = false;
+async function openOrder(id){
+  try {
+    const d = await api('/api/admin/orders/' + encodeURIComponent(id));
+    cur = d.order; reasons = d.reasons; failOpen = false;
+    renderDrawer();
+    const dw = $('#dw');
+    if (!dw.open) dw.showModal();
+    document.querySelectorAll('.orow').forEach(r => r.classList.toggle('sel', r.dataset.v === id));
+  } catch (e) { if (e.status === 401 || e.status === 403) return boot(); toast(e.message, 'bad'); }
+}
+$('#dw').addEventListener('close', () => { cur = null; document.querySelectorAll('.orow.sel').forEach(r => r.classList.remove('sel')); if (dwChanged) { dwChanged = false; loadOrders(true); } });
+$('#dw').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // 点遮罩关闭
+
+function checkBox(o){
+  const k = o.proc.check;
+  if (!k) return o.item.seller === 'shop' ? `<div class="chk unk">${ico('alert')}<span>店铺商品无法自动核验，请打开煤炉页面确认是否在售、价格是否变化</span></div>` : '';
+  const when = '核验于 ' + tm(k.t);
+  if (k.status === 'unknown') return `<div class="chk unk">${ico('alert')}<span>无法自动核验（店铺商品或煤炉暂时无法访问），请打开煤炉页面人工确认 · ${when}</span></div>`;
+  if (k.status !== 'on_sale') return `<div class="chk bad">${ico('alert')}<span><b>商品已售出或下架</b>，无法采购，建议标记采购失败并退款 · ${when}</span></div>`;
+  const limit = o.maxBid || o.item.jpy, diff = k.jpy - (o.maxBid ? o.maxBid : o.item.jpy);
+  if (o.maxBid) return `<div class="chk ${k.jpy > limit ? 'bad' : 'ok'}">${ico(k.jpy > limit ? 'alert' : 'check')}<span>拍卖进行中，当前价 ${yen(k.jpy)}，委托上限 ${yen(o.maxBid)}${k.jpy > limit ? '，已超过上限' : ''} · ${when}</span></div>`;
+  if (diff > 0) return `<div class="chk bad">${ico('alert')}<span><b>卖家涨价 ${yen(diff)}</b>：现价 ${yen(k.jpy)}，下单时 ${yen(o.item.jpy)}。请与用户沟通补差价，或标记采购失败 · ${when}</span></div>`;
+  return `<div class="chk ok">${ico('check')}<span>在售，现价 ${yen(k.jpy)}${diff < 0 ? `（比下单时便宜 ${yen(-diff)}）` : '，价格未变'} · ${when}</span></div>`;
+}
+
+function logLabel(l){ return l.s === 'paid' && l.by ? '放回待采购' : { pending_pay:'用户下单', paid:'用户付款', purchasing:'接单', purchased:'已在煤炉下单', arrived:'到达日本仓库', shipped:'国际发货', done:'完成', failed:'采购失败', cancelled:'订单取消' }[l.s] || l.s; }
+
+function renderDrawer(){
+  const o = cur, p = o.proc, a = o.address;
+  const addrText = `${a.name} ${a.phone} ${a.region} ${a.detail}`;
+  const cost = p.actualJpy ? p.actualJpy + (p.shippingJpy || 0) : 0;
+  const diff = cost ? cost - o.jpy : 0;
+  const tl = [...o.log.map(l => ({ ...l, kind:'s' })), ...(p.notes || []).map(n => ({ t:n.t, by:n.by, note:n.text, kind:'n' }))].sort((x, y) => x.t - y.t);
+  $('#dw').innerHTML = `
+    <div class="dw-hd"><h3 id="dwTitle">订单详情 <code>${esc(o.id)}</code><span class="st ${o.status}">${OST[o.status]}</span></h3><button class="x" data-o="close" aria-label="关闭">${ico('x')}</button></div>
+    <div class="dw-bd">
+      <div class="dsec"><h4>商品</h4>
+        <div class="item-box"><img src="${esc(o.item.thumb)}" alt="">
+          <div class="t"><b>${esc(o.item.title)}</b>
+            <div class="sub"><span class="tag">煤炉 ID <code>${esc(o.item.id)}</code></span>${o.item.mode === 'auction' ? '<span class="tag auc">拍卖 · 委托出价</span>' : '<span class="tag">直接购买</span>'}${o.item.seller === 'shop' ? '<span class="tag">Mercari Shops</span>' : '<span class="tag">个人卖家</span>'}</div>
+            <div class="btns"><a class="btn ${o.status === 'purchasing' ? 'btn-pri' : 'btn-sec'} btn-sm" href="${esc(o.item.url)}" target="_blank" rel="noopener noreferrer">在煤炉打开 ${ico('ext')}</a>
+              ${['paid', 'purchasing'].includes(o.status) && o.item.seller !== 'shop' ? `<button class="btn btn-sec btn-sm" data-o="check">${ico('refresh')}核验在售与价格</button>` : ''}
+              <button class="btn btn-ghost btn-sm" data-copy="${esc(o.item.id)}">复制 ID</button></div>
+          </div></div>
+        ${['paid', 'purchasing'].includes(o.status) ? checkBox(o) : ''}
+      </div>
+
+      <div class="dsec"><h4>金额</h4><dl class="kv">
+        <dt>${o.maxBid ? '委托出价上限' : '下单时价格'}</dt><dd><b>${yen(o.jpy)}</b>${o.maxBid ? `（下单时当前价 ${yen(o.item.jpy)}）` : ''}</dd>
+        <dt>汇率</dt><dd>100 円 = ${o.rate} 元</dd>
+        <dt>用户已付</dt><dd><b>${o.status === 'pending_pay' ? '未支付' : rmb(o.rmb)}</b>${o.paid ? ' · ' + tm(o.paid) : ''}</dd>
+        ${p.actualJpy ? `<dt>煤炉实付</dt><dd>${yen(p.actualJpy)}${p.shippingJpy ? ` + 国内运费 ${yen(p.shippingJpy)}` : ''}${diff ? ` · <span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '超出' : '节省'} ${yen(Math.abs(diff))}</span>` : ''}</dd>` : ''}
+        ${p.mercariNo ? `<dt>煤炉订单号</dt><dd><code>${esc(p.mercariNo)}</code></dd>` : ''}
+        ${p.weight ? `<dt>入库重量</dt><dd>${p.weight} 克</dd>` : ''}
+        ${p.trackingNo ? `<dt>国际物流</dt><dd>${esc(p.carrier)} <code>${esc(p.trackingNo)}</code> <button class="copy" data-copy="${esc(p.trackingNo)}">复制</button></dd>` : ''}
+        ${p.refund ? `<dt>退款</dt><dd><span class="down">${rmb(p.refund)} 已原路退回</span>${p.failReason ? ' · ' + esc(p.failReason) : ''}</dd>` : ''}
+        ${p.assignee ? `<dt>采购员</dt><dd>${esc(p.assignee.name)}</dd>` : ''}
+      </dl></div>
+
+      <div class="dsec"><h4>用户与收货地址<button class="act copy" data-copy="${esc(addrText)}">复制地址</button></h4><dl class="kv">
+        <dt>下单用户</dt><dd>${esc(o.customer.nickname)} <span style="color:var(--mute)">@${esc(o.customer.username)}</span></dd>
+        <dt>收货人</dt><dd>${esc(a.name)} · ${esc(a.phone)}</dd>
+        <dt>地址</dt><dd>${esc(a.region)} ${esc(a.detail)}</dd>
+      </dl>${o.remark ? `<div class="remark"><b>用户备注：</b>${esc(o.remark)}</div>` : ''}</div>
+
+      <div class="dsec"><h4>处理记录</h4><ul class="timeline">${tl.map(l => `<li class="${l.kind}"><b>${l.kind === 'n' ? '备注' : logLabel(l)}</b>${l.by ? `@${esc(l.by)}` : l.kind === 's' && ['pending_pay', 'paid', 'cancelled', 'done'].includes(l.s) ? '用户' : ''}<time>${tm(l.t)}</time>${l.note ? `<div>${esc(l.note)}</div>` : ''}</li>`).join('')}</ul>
+        <form id="noteF" class="addr-line" style="margin-top:4px"><div><input class="inp" name="note" maxlength="300" placeholder="添加内部备注（用户看不到），如：已联系卖家、等待合箱…" style="height:38px"></div><button class="btn btn-sec btn-sm" style="height:38px">添加</button></form>
+      </div>
+    </div>
+    ${actionPanel(o)}`;
+  bindDrawer();
+}
+
+function actionPanel(o){
+  const p = o.proc;
+  if (failOpen) return `<div class="dw-ft"><form id="actF" data-act="fail">
+    <div style="font-weight:600;margin-bottom:10px">采购失败原因 <span style="color:var(--mute);font-weight:400;font-size:12.5px">· 将向用户全额退款 ${rmb(o.rmb)}，用户可在订单中看到原因</span></div>
+    <div class="reasons">${Object.entries(reasons).filter(([k]) => o.maxBid || k !== 'outbid').map(([k, v], i) => `<label><input type="radio" name="reason" value="${k}" ${(p.check && p.check.status === 'sold_out' ? k === 'sold_out' : i === 0) ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div>
+    <label class="field"><input class="inp" name="note" maxlength="300" placeholder="补充说明（选「其他原因」时必填，会展示给用户）" style="height:40px"></label>
+    <div class="abtns"><button type="button" class="btn btn-ghost" data-o="failcancel">返回</button><button class="btn btn-pri">确认失败并退款</button></div></form></div>`;
+  const failBtn = `<button type="button" class="btn btn-ghost" data-o="failopen">采购失败</button>`;
+  switch (o.status) {
+    case 'paid': return `<div class="dw-ft"><div class="abtns"><span class="hint">接单后用户不能再取消订单</span>${failBtn}<button class="btn btn-pri" data-o="act" data-v="claim">接单，开始采购</button></div></div>`;
+    case 'purchasing': {
+      const k = p.check && p.check.status === 'on_sale' ? p.check.jpy : o.item.jpy;
+      return `<div class="dw-ft"><form id="actF" data-act="purchased"><div class="aform">
+        <label class="field"><span>煤炉实付金额（日元）</span><input class="inp" name="actualJpy" inputmode="numeric" required value="${Math.min(k, o.jpy) || k}"></label>
+        <label class="field"><span>日本国内运费（日元）<small style="display:inline;margin:0">卖家包邮填 0</small></span><input class="inp" name="shippingJpy" inputmode="numeric" placeholder="0"></label>
+        <label class="field full"><span>煤炉订单号 <small style="display:inline;margin:0">选填，便于对账</small></span><input class="inp mono" name="mercariNo" placeholder="如 m12345678901 的交易号" spellcheck="false"></label>
+      </div><div class="note warn" id="overWarn" hidden>${ico('alert')}<span></span></div>
+      <div class="abtns"><button type="button" class="btn btn-ghost" data-o="act" data-v="release">放回队列</button>${failBtn}<button class="btn btn-pri">确认已在煤炉下单</button></div></form></div>`;
+    }
+    case 'purchased': return `<div class="dw-ft"><form id="actF" data-act="arrived"><div class="aform">
+        <label class="field"><span>入库重量（克）<small style="display:inline;margin:0">选填，用于计算国际运费</small></span><input class="inp" name="weight" inputmode="numeric" placeholder="如 350"></label>
+        <label class="field"><span>备注</span><input class="inp" name="note" maxlength="300" placeholder="如：外观完好"></label>
+      </div><div class="abtns"><span class="hint">等待卖家发货到日本仓库</span><button type="button" class="btn btn-ghost" data-o="shipopen">跳过，直接发货</button><button class="btn btn-pri">确认已到仓</button></div></form></div>`;
+    case 'arrived': return shipForm();
+    case 'shipped': return `<div class="dw-ft"><div class="abtns"><span class="hint">用户确认收货后会自动完成</span><button class="btn btn-sec" data-o="act" data-v="done">标记为已完成</button></div></div>`;
+    default: return '';
+  }
+}
+const shipForm = () => `<div class="dw-ft"><form id="actF" data-act="ship"><div class="aform">
+    <label class="field"><span>物流公司</span><input class="inp" name="carrier" list="carriers" required placeholder="选择或输入"><datalist id="carriers">${CARRIERS.map(c => `<option value="${c}">`).join('')}</datalist></label>
+    <label class="field"><span>国际运单号</span><input class="inp mono" name="trackingNo" required spellcheck="false" placeholder="如 EB123456789JP"></label>
+  </div><div class="abtns"><span class="hint">发货后用户可在订单中看到运单号</span>${cur.status === 'purchased' ? '<button type="button" class="btn btn-ghost" data-o="shipcancel">返回</button>' : ''}<button class="btn btn-pri">确认发货</button></div></form></div>`;
+
+function bindDrawer(){
+  const f = $('#actF');
+  if (f) {
+    f.onsubmit = e => { e.preventDefault(); const body = Object.fromEntries(new FormData(f)); doAct(f.dataset.act, body, f.querySelector('.btn-pri')); };
+    if (f.dataset.act === 'purchased') {
+      const chk = () => { const v = +f.actualJpy.value + (+f.shippingJpy.value || 0), over = v - cur.jpy, w = $('#overWarn');
+        w.hidden = !(over > 0); if (over > 0) w.querySelector('span').textContent = `实付比用户支付的金额多 ${yen(over)}（约 ${rmb(over * cur.rate / 100)}），请确认已与用户沟通补差价。`; };
+      f.oninput = chk; chk();
+    }
+    f.querySelector('input:not([type=radio])')?.focus();
+  }
+  $('#noteF').onsubmit = e => { e.preventDefault(); const v = e.target.note.value.trim(); if (v) doAct('note', { note: v }, e.target.querySelector('button')); };
+}
+
+async function doAct(act, body = {}, btn){
+  if (act === 'fail' && !confirm(`确认采购失败，并向用户退款 ${rmb(cur.rmb)}？`)) return;
+  if (act === 'purchased') { const over = +body.actualJpy + (+body.shippingJpy || 0) - cur.jpy; if (over > 0 && !confirm(`实付超出用户支付金额 ${yen(over)}，确定继续？`)) return; }
+  const run = () => api('/api/admin/orders/' + encodeURIComponent(cur.id), { act, ...body });
+  try {
+    const d = btn ? await busy(btn, run) : await run();
+    cur = d.order; failOpen = false; dwChanged = true; setCounts(d.counts);
+    renderDrawer();
+    toast({ claim:'已接单，请到煤炉下单', release:'已放回待采购', purchased:'已记录采购', arrived:'已登记到仓', ship:'已发货', done:'订单已完成', fail:'已标记失败并退款', note:'已添加备注' }[act] || '已更新');
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) return boot();
+    toast(e.message, 'bad');
+    if (e.status === 409) openOrder(cur.id);   // 别人已处理：刷新为最新状态
+  }
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-o]'); if (!t || t.disabled) return;
+  if (t.tagName === 'INPUT') return;
+  const { o: a, v } = t.dataset;
+  if (a === 'open' && e.target.closest('a,button') && e.target.closest('a,button') !== t) return;   // 行内按钮自己处理
+  e.preventDefault();
+  if (a === 'tab') { ost.status = v; ost.page = 1; loadOrders(); }
+  else if (a === 'page') { ost.page = +v; loadOrders(); scrollTo(0, 0); }
+  else if (a === 'reload') { await busy(t, () => loadOrders(true)); toast('已刷新'); }
+  else if (a === 'open') openOrder(v);
+  else if (a === 'claim') {
+    try { await busy(t, () => api('/api/admin/orders/' + encodeURIComponent(v), { act:'claim' })); dwChanged = true; await openOrder(v); toast('已接单，请到煤炉下单'); }
+    catch (err) { toast(err.message, 'bad'); loadOrders(true); }
+  }
+  else if (a === 'close') $('#dw').close();
+  else if (a === 'act') doAct(v, {}, t);
+  else if (a === 'failopen') { failOpen = true; renderDrawer(); }
+  else if (a === 'failcancel') { failOpen = false; renderDrawer(); }
+  else if (a === 'shipopen') { $('#dw .dw-ft').outerHTML = shipForm(); bindDrawer(); }
+  else if (a === 'shipcancel') renderDrawer();
+  else if (a === 'check') {
+    try { const d = await busy(t, () => api('/api/admin/orders/' + encodeURIComponent(cur.id) + '/check', {})); cur = d.order; dwChanged = true; renderDrawer(); }
+    catch (err) { toast(err.message, 'bad'); }
+  }
+});
+document.addEventListener('change', e => { const i = e.target.closest('[data-o=mine]'); if (i) { ost.mine = i.checked; ost.page = 1; loadOrders(); } });
+
+boot();
+</script>
+</body>
+</html>

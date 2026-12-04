@@ -1,0 +1,17 @@
+# 运行数据：用户、订单、会话、后台保存的密钥
+mercari-demo/data/
+data/
+*.tmp
+
+# 日志与环境变量
+logs/
+*.log
+.env
+.env.*
+*.env
+
+# 本地工具配置
+.claude/settings.local.json
+node_modules/
+.DS_Store
+Thumbs.db

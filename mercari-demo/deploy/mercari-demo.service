@@ -1,0 +1,28 @@
+# 放到 /etc/systemd/system/mercari-demo.service
+[Unit]
+Description=Mercari search demo (Node)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/opt/mercari-demo
+ExecStart=/usr/bin/node /opt/mercari-demo/server.js
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=RATE=4.3258
+Environment=RATE_LIMIT=30
+Environment=DATA_DIR=/opt/mercari-demo/data
+# 第三方登录的密钥等放这个文件（chmod 600），格式 KEY=value，见 deploy/OAUTH.md
+EnvironmentFile=-/etc/mercari-demo.env
+Restart=always
+RestartSec=3
+# 基本加固
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -21,7 +21,7 @@
 
 | 软件 | 下载 | 放到 |
 |---|---|---|
-| Node.js 18+ LTS | https://nodejs.org （.msi） | 默认安装 |
+| Node.js 22+ LTS（推荐最新 LTS） | https://nodejs.org （.msi） | 默认安装 |
 | NSSM | https://nssm.cc/download | `win64\nssm.exe` → `C:\nssm\nssm.exe` |
 
 把整个 `mercari-demo` 文件夹（含 `deploy`）复制到服务器，例如 `C:\deploy\mercari-demo`。
@@ -102,7 +102,9 @@ Get-Content C:\mercari-demo\logs\err.log -Tail 50
 Get-Content <nginx目录>\logs\mercari-demo.error.log -Tail 50
 ```
 
-**更新代码**：覆盖 `C:\mercari-demo\` 下的 `server.js`、`mercari.js`、`account.js`、`oauth.js`、`admin.js`、`rate.js`、`index.html`、`admin.html`（不要动 `data\` 目录，里面是用户和订单数据），然后 `Restart-Service mercari-demo`。
+**更新代码**：覆盖 `C:\mercari-demo\` 下的 `server.js`、`mercari.js`、`account.js`、`store.js`、`migrate.js`、`oauth.js`、`admin.js`、`rate.js`、`recommend.js`、`fees.js`、`manage.js`、`index.html`、`admin.html`、`package.json`（不要动 `data\` 目录，里面是 SQLite 数据库 mercari.db，用户和订单都在里面），再 `Restart-Service mercari-demo`。
+
+**备份数据库**：先 `Stop-Service mercari-demo`，复制整个 data 目录到备份位置，再 `Start-Service mercari-demo`。
 
 **管理后台**：`https://你的域名/admin`。首次使用需设置管理员，令牌在 `C:\mercari-demo\logs\out.log` 里，步骤见 [../ADMIN.md](../ADMIN.md)。第三方登录可直接在后台配置，不必重装。
 

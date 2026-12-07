@@ -4,23 +4,23 @@
 
 服务器需放在能稳定访问 Mercari 的地区（日本 / 香港等）。以下以 Ubuntu 22.04+ 为例。
 
-## 1. 安装 Node 18+ 和 nginx
+## 1. 安装 Node 22+ 和 nginx
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
 sudo apt-get install -y nodejs nginx
-node -v   # 需 >= 18
+node -v   # 需 >= 22
 ```
 
 ## 2. 上传代码
 
-运行只需要 `server.js`、`mercari.js`、`account.js`、`oauth.js`、`admin.js`、`rate.js`、`index.html`、`admin.html`（无 npm 依赖），`deploy/` 是配置文件。用户、订单、收藏数据保存在 `data/db.json`（可用环境变量 `DATA_DIR` 改位置），更新代码时不要覆盖或删除它。
+运行需要 `server.js`、`mercari.js`、`account.js`、`store.js`、`migrate.js`、`oauth.js`、`admin.js`、`rate.js`、`recommend.js`、`fees.js`、`manage.js`、`index.html`、`admin.html`、`package.json`，`deploy/` 是配置文件。不需要 npm 安装任何依赖：数据库使用 Node 内置的 `node:sqlite`，**需要 Node 22.13 或更新版本**（推荐最新 LTS）。用户、订单、收藏数据保存在 SQLite 数据库 `data/mercari.db`（可用环境变量 `DATA_DIR` 改位置），更新代码时不要覆盖或删除它。
 
 ```bash
 # 服务器上先建目录
 sudo mkdir -p /opt/mercari-demo
 # 在本机 mercari-demo 目录下执行
-scp -r server.js mercari.js account.js oauth.js admin.js rate.js index.html admin.html deploy root@你的服务器IP:/opt/mercari-demo/
+scp -r server.js mercari.js account.js store.js migrate.js oauth.js admin.js rate.js recommend.js fees.js manage.js index.html admin.html package.json deploy root@你的服务器IP:/opt/mercari-demo/
 ```
 
 以下命令都在服务器的 `/opt/mercari-demo` 目录下执行。
@@ -72,9 +72,13 @@ curl -sI "http://你的域名/img?u=https%3A%2F%2Fstatic.mercdn.net%2Fthumb%2Fit
 ## 更新代码
 
 ```bash
-scp server.js mercari.js account.js oauth.js admin.js rate.js index.html admin.html root@服务器IP:/opt/mercari-demo/
+# 先备份数据库（在线备份，服务可以不停）
+node -e "const { DatabaseSync } = require('node:sqlite'); const d = new DatabaseSync('/opt/mercari-demo/data/mercari.db'); d.exec(\"VACUUM INTO '/opt/mercari-demo/data/mercari-backup.db'\"); d.close(); console.log('备份完成')"
+scp server.js mercari.js account.js store.js migrate.js oauth.js admin.js rate.js recommend.js fees.js manage.js index.html admin.html package.json root@服务器IP:/opt/mercari-demo/
 sudo systemctl restart mercari-demo
 ```
+
+数据库结构由程序在启动时自动创建和升级，不需要手动执行 SQL。
 
 ## 可调参数（在 service 文件里改，改完 `daemon-reload` + `restart`）
 
@@ -84,7 +88,7 @@ sudo systemctl restart mercari-demo
 | `HOST` | 127.0.0.1 | 只监听本机，勿改成 0.0.0.0 |
 | `RATE` | 4.3258 | 100 日元兑人民币。管理后台「汇率设置」里保存过的值优先，后台未设置或点了恢复时才用这里的值 |
 | `RATE_LIMIT` | 30 | 每 IP 每分钟 API 请求上限 |
-| `DATA_DIR` | `./data` | 用户、订单数据目录 |
+| `DATA_DIR` | `./data` | 数据目录，其中是 SQLite 数据库 `mercari.db` |
 
 管理后台在 `/admin`，首次使用见 [ADMIN.md](ADMIN.md)（设置首位管理员）。第三方登录（谷歌 / 微信）可直接在后台配置，也可以用环境变量，见 [OAUTH.md](OAUTH.md)。
 

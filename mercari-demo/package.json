@@ -1,0 +1,14 @@
+{
+  "name": "mercari-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "煤炉代购 Demo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "manage": "node manage.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

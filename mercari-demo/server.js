@@ -1,12 +1,14 @@
 // 煤炉市集 Demo 后端：静态页面 + Mercari 搜索代理 + 用户/订单/收藏（零依赖，Node 18+）
 // 启动：node server.js   然后打开 http://localhost:3000
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const mercari = require('./mercari');
 const account = require('./account');
 const oauth = require('./oauth');
 const admin = require('./admin');
+const reco = require('./recommend');
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';   // 生产环境只监听本机，由 nginx 对外
@@ -49,6 +51,8 @@ const ZH2JA = {
   '手办': 'フィギュア', '毛绒': 'ぬいぐるみ', '吧唧': '缶バッジ', '立牌': 'アクスタ', '钥匙圈': 'キーホルダー', '卡牌': 'カード',
   '相机': 'カメラ', '镜头': 'レンズ', '耳机': 'イヤホン', '手表': '腕時計', '包包': 'バッグ', '钱包': '財布', '鱼竿': 'ロッド',
 };
+// 从商品标题里抽兴趣词用的词表
+reco.setVocab(Object.values(ZH2JA));
 function translate(q) {
   let out = q;
   const re = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -115,6 +119,7 @@ function normalize(it) {
     status: STATUS[it.status] || 'on_sale',
     brand: it.itemBrand ? it.itemBrand.name : '',
     created: +it.created * 1000,
+    catId: +it.categoryId || 0,
     url: shop ? `https://jp.mercari.com/shops/product/${it.id}` : `https://jp.mercari.com/item/${it.id}`,
   };
 }
@@ -175,8 +180,10 @@ async function cached(key, ttl, fn) {
   return val;
 }
 
-async function handleSearch(p) {
+async function handleSearch(p, key) {
   const { cond, page, types } = buildCondition(p);
+  // 用户主动输入的搜索词计入兴趣画像（翻页不重复记）
+  if (page === 1 && p.get('query')) reco.track(key, 'search', { kw: cond.keyword });
   const r = await cached('s:' + JSON.stringify(cond), 60e3, () => mercari.search(cond));
   let items = (r.items || []).map(normalize);
   // 拍卖/直购：搜索接口无对应条件，只在当前页内过滤
@@ -186,6 +193,7 @@ async function handleSearch(p) {
   return {
     rate: getRate(),
     rateUpdated: rateInfo().updated || null,
+    fees: account.feeConfig(),
     keyword: cond.keyword,
     total,
     page,
@@ -200,8 +208,11 @@ async function handleItem(p) {
   if (!/^m\d+$/.test(id)) return { error: 'only_mercari_item' }; // Shops 商品无详情接口，前端使用搜索数据
   const r = await cached('i:' + id, 120e3, () => mercari.item(id));
   const d = r.data;
+  const ic = d.item_category_ntiers || d.item_category;
+  if (ic) reco.catName(ic.id, ic.name);
   return {
     id: d.id,
+    catId: ic ? ic.id : 0,
     title: d.name,
     jpy: d.price,
     rmb: +((d.price * getRate()) / 100).toFixed(2),
@@ -254,7 +265,7 @@ function readBody(req) {
 }
 
 // 账户相关接口；返回 undefined 表示不是账户接口
-async function handleAccount(req, res, u) {
+async function handleAccount(req, res, u, key) {
   const p = u.pathname, post = req.method === 'POST';
   if (post && !/^application\/json/.test(req.headers['content-type'] || '')) throw new account.HttpError(415, 'json_only', '请求格式错误');
   if (p === '/api/me') return account.me(req);
@@ -266,7 +277,14 @@ async function handleAccount(req, res, u) {
   if (p === '/api/orders' && post) {
     const user = account.requireUser(req);
     const body = await readBody(req);
-    return account.createOrder(user, body, await itemSnapshot(body.item), getRate());
+    // 支持合并下单：items 为多件商品（兼容旧的单件 item）；每件都由服务端重新核实
+    const list = Array.isArray(body.items) ? body.items : [body.item];
+    if (!list.length || list.length > 10) throw new account.HttpError(400, 'bad_request', '一次最多合并下单 10 件商品');
+    const snaps = [];
+    for (const c of list) snaps.push(await itemSnapshot(c));
+    const r = account.createOrder(user, body, snaps, getRate());
+    list.forEach((c, i) => reco.track(key, 'order', { item: { ...snaps[i], catId: c && c.catId, brand: c && c.brand } }));
+    return r;
   }
   let m;
   if ((m = p.match(/^\/api\/orders\/([\w-]+)\/(pay|cancel|receive)$/)) && post) {
@@ -274,11 +292,50 @@ async function handleAccount(req, res, u) {
     return m[2] === 'pay' ? account.payOrder(user, m[1]) : m[2] === 'receive' ? account.receiveOrder(user, m[1]) : account.cancelOrder(user, m[1]);
   }
   if (p === '/api/favs' && !post) return account.listFavs(account.requireUser(req));
-  if (p === '/api/favs' && post) return account.toggleFav(account.requireUser(req), (await readBody(req)).item);
+  if (p === '/api/favs' && post) {
+    const { item } = await readBody(req);
+    const r = account.toggleFav(account.requireUser(req), item);
+    if (r.faved) reco.track(key, 'fav', { item });
+    return r;
+  }
+  // 浏览行为上报：view 打开详情（ctx 是用户从哪个搜索词点进来的），dwell 在详情页停留超过 10 秒
+  if (p === '/api/track' && post) {
+    const b = await readBody(req);
+    if (b.type === 'view') reco.track(key, 'view', { item: b.item, ctx: b.ctx ? translate(String(b.ctx).slice(0, 40)) : '' });
+    else if (b.type === 'dwell') reco.track(key, 'dwell', { id: String(b.id || '').slice(0, 40) });
+    return { ok: true };
+  }
+}
+
+// ---------- 首页推荐 ----------
+// 画像主键：登录用户按账号，游客按 vid cookie（首次访问时发放，1 年有效）
+function recoKey(req, res) {
+  let vid = account.parseCookies(req).vid;
+  if (!/^[0-9a-f-]{36}$/.test(vid || '')) {
+    vid = crypto.randomUUID();
+    account.addCookie(res, account.cookie(req, vid, 365 * 86400, 'vid'));
+  }
+  const user = account.currentUser(req);
+  if (!user) return 'v' + vid;
+  reco.merge('v' + vid, 'u' + user.id);   // 游客期间的浏览并入账号（没有游客画像时什么都不做）
+  return 'u' + user.id;
+}
+const HOME_COND = buildCondition(new URLSearchParams()).cond;   // 普通首页：全站综合排序
+async function handleFeed(p, key) {
+  const page = Math.max(1, Math.min(10, +p.get('page') || 1));
+  const r = await reco.feed(key, page, {
+    home: HOME_COND,
+    // 召回搜索结果缓存 5 分钟：兴趣相同的用户共用缓存，避免放大对 Mercari 的请求
+    search: async (cond) => {
+      const s = await cached('s:' + JSON.stringify(cond), 5 * 60e3, () => mercari.search(cond));
+      return { items: (s.items || []).map(normalize), hasNext: !!(s.meta && s.meta.nextPageToken) };
+    },
+  });
+  return { rate: getRate(), rateUpdated: rateInfo().updated || null, ...r };
 }
 
 // 只有会访问 Mercari 的接口和登录注册（防暴力破解）计入限流
-const LIMITED = new Set(['/api/search', '/api/item', '/api/login', '/api/register', '/api/admin/claim']);
+const LIMITED = new Set(['/api/search', '/api/item', '/api/feed', '/api/login', '/api/register', '/api/admin/claim']);
 
 const send = (res, code, body, type = 'application/json; charset=utf-8') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
@@ -290,16 +347,19 @@ http.createServer(async (req, res) => {
   try {
     if (u.pathname === '/img') return await handleImg(req, res, u);
     if (u.pathname.startsWith('/api/auth/') && await oauth.handle(req, res, u)) return;
-    if (u.pathname === '/api/rate') { const r = rateInfo(); return send(res, 200, { rate: r.value, updated: r.updated || null }); }
+    if (u.pathname === '/api/rate') { const r = rateInfo(); return send(res, 200, { rate: r.value, updated: r.updated || null, fees: account.feeConfig() }); }
     // 公众号「网页授权域名」校验文件：MP_verify_xxx.txt，内容就是 xxx
     const mpv = oauth.conf().wechatMp.verify;
     if (mpv && u.pathname === `/MP_verify_${mpv}.txt`) return send(res, 200, mpv, 'text/plain; charset=utf-8');
     if (LIMITED.has(u.pathname) && limited(req)) return send(res, 429, { error: 'too_many_requests', message: '请求太频繁，请稍后再试' });
-    if (u.pathname === '/api/search') return send(res, 200, await handleSearch(u.searchParams));
+    const key = u.pathname.startsWith('/api/') || u.pathname === '/' ? recoKey(req, res) : null;
+    if (u.pathname === '/api/search') return send(res, 200, await handleSearch(u.searchParams, key));
+    if (u.pathname === '/api/feed') return send(res, 200, await handleFeed(u.searchParams, key));
     if (u.pathname === '/api/item') return send(res, 200, await handleItem(u.searchParams));
-    if (u.pathname.startsWith('/api/')) { const r = await handleAccount(req, res, u); if (r !== undefined) return send(res, 200, r); }
+    if (u.pathname.startsWith('/api/')) { const r = await handleAccount(req, res, u, key); if (r !== undefined) return send(res, 200, r); }
     if (u.pathname === '/admin' || u.pathname === '/admin/') { res.setHeader('X-Frame-Options', 'DENY'); return send(res, 200, fs.readFileSync(path.join(__dirname, 'admin.html')), 'text/html; charset=utf-8'); }
     if (u.pathname === '/' || u.pathname === '/index.html') return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html; charset=utf-8');
+    if (u.pathname === '/icons/apple-touch-icon.png') return send(res, 200, fs.readFileSync(path.join(__dirname, 'icons', 'apple-touch-icon.png')), 'image/png');
     send(res, 404, { error: 'not_found' });
   } catch (e) {
     if (e instanceof account.HttpError) return send(res, e.code, { error: e.error, message: e.message });

@@ -1,6 +1,6 @@
 // 第三方登录：谷歌（OpenID Connect）与微信（开放平台扫码 / 微信内网页授权），零依赖
 //
-// 配置来源：管理后台（/admin →「第三方登录」，存在 data/db.json）优先，未填的项再取环境变量。
+// 配置来源：管理后台（/admin →「第三方登录」，存在 SQLite 数据库的 settings 表）优先，未填的项再取环境变量。
 // 不配置则不显示对应登录按钮。
 //   PUBLIC_URL               站点对外地址，如 https://example.com（回调地址由它拼出，需与平台后台填写的一致）
 //   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET     Google Cloud「OAuth 客户端 ID（Web 应用）」

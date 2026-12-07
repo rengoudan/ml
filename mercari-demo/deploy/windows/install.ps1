@@ -145,7 +145,7 @@ if ($others) { Write-Warning "域名 $Domain 已出现在：$($others.Path -join
 # ---------- 1. 复制程序 ----------
 Write-Step "复制程序到 $AppDir"
 New-Item -ItemType Directory -Force "$AppDir\logs" | Out-Null
-foreach ($f in 'server.js', 'mercari.js', 'account.js', 'oauth.js', 'admin.js', 'rate.js', 'index.html', 'admin.html') { Copy-Item (Join-Path $src $f) $AppDir -Force }
+foreach ($f in 'server.js', 'mercari.js', 'account.js', 'store.js', 'migrate.js', 'oauth.js', 'admin.js', 'rate.js', 'recommend.js', 'fees.js', 'manage.js', 'index.html', 'admin.html', 'package.json') { Copy-Item (Join-Path $src $f) $AppDir -Force }
 
 Write-Step '测试服务器能否访问 Mercari'
 Push-Location $AppDir

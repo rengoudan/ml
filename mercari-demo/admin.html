@@ -6,6 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff6b9a%22/%3E%3Cstop offset=%220.3%22 stop-color=%22%23ffb36b%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%235ee6c4%22/%3E%3Cstop offset=%220.8%22 stop-color=%22%235b8cff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b264ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23g)%22/%3E%3Cpath transform=%22translate(35 3) rotate(45 12 12) scale(0.95)%22 fill=%22%23fff%22 d=%22M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z%22/%3E%3Cpath d=%22M24 30 V26 Q24 20 30 20 Q36 20 36 26 V30%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M16 30 H48 L51 53 Q51.3 56 48 56 H16 Q12.7 56 13 53 Z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M32 48 L25.4 41.4 C23.4 39.4 23.9 35.2 27.1 34.6 C29.2 34.2 31 35.4 32 37 C33 35.4 34.8 34.2 36.9 34.6 C40.1 35.2 40.6 39.4 38.6 41.4 Z%22 fill=%22url(%23g)%22/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <title>管理后台 · 煤炉市集</title>
 <style>
 :root {
@@ -133,6 +135,15 @@ details.help a { color:var(--info); }
 .rate-inp { width:190px; height:60px; font-size:28px; font-weight:750; text-align:center; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
 .rate-inp.invalid { border-color:var(--brand); }
 .rate-sub { color:var(--mute); font-size:13px; margin:8px 0 18px; }
+.u-bar { display:grid; grid-template-columns:1fr 160px 160px; gap:10px; margin-bottom:14px; }
+.u-bar .inp { height:42px; }
+.u-tbl td { vertical-align:top; }
+.u-tbl .sub { color:var(--mute); font-size:12px; margin-top:2px; }
+.u-tbl tr.u-off td { opacity:.6; }
+.u-acts { white-space:nowrap; }
+.u-acts .btn + .btn { margin-left:6px; }
+.u-pager { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:14px; flex-wrap:wrap; }
+@media (max-width:860px) { .u-bar { grid-template-columns:1fr; } }
 .rate-sub b { color:var(--ink-2); font-variant-numeric:tabular-nums; }
 table.pv { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; margin-bottom:14px; }
 .pv th { text-align:right; font-weight:500; color:var(--mute); padding:8px 12px; border-bottom:1px solid var(--line); font-size:12px; }
@@ -293,6 +304,7 @@ dialog.drawer { position:fixed; inset:0 0 0 auto; margin:0; height:100dvh; width
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
   <symbol id="i-yen" viewBox="0 0 24 24"><path d="m6 3 6 8 6-8M12 11v10M7 12h10M7 16h10"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
@@ -387,6 +399,8 @@ function renderApp(){
       <div class="nav-h">系统设置</div>
       <a class="nav" href="#oauth" data-nav="oauth">${ico('key')}第三方登录</a>
       <a class="nav" href="#rate" data-nav="rate">${ico('yen')}汇率设置</a>
+      <a class="nav" href="#fees" data-nav="fees">${ico('yen')}代购手续费</a>
+      <a class="nav" href="#users" data-nav="users">${ico('user')}用户管理</a>
       <div class="nav-h">站点</div>
       <a class="nav" href="/" target="_blank" rel="noopener">${ico('store')}打开前台</a>
       <div class="side-ft"><span class="avatar">${me.avatar ? `<img src="${esc(me.avatar)}" alt="" onerror="this.parentNode.textContent='${ch.replace(/'/g, '')}'">` : ch}</span>
@@ -491,7 +505,7 @@ function bindDirty(){
   };
   document.querySelectorAll('.card').forEach(card => card.addEventListener('input', () => upd(card)));
 }
-const anyDirty = () => [...document.querySelectorAll('[data-save]')].some(b => !b.disabled) || (!!$('#rateInp') && parseRate().v !== rcfg.value);
+const anyDirty = () => [...document.querySelectorAll('[data-save]')].some(b => !b.disabled) || (!!$('#rateInp') && parseRate().v !== rcfg.value) || (!!$('#feeSave') && !$('#feeSave').disabled);
 addEventListener('beforeunload', e => { if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 function setMsg(k, text, kind = '', raw = ''){
@@ -555,7 +569,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.card .inp')) { const b = e.target.closest('.card').querySelector('[data-save]'); if (!b.disabled) b.click(); } });
 
 // ---------- 页面切换（#oauth / #rate） ----------
-const SECTIONS = { orders: () => loadOrders(), oauth: () => loadOAuth(), rate: () => loadRate() };
+const SECTIONS = { orders: () => loadOrders(), oauth: () => loadOAuth(), rate: () => loadRate(), fees: () => loadFees(), users: () => loadUsers() };
 let curSection = null;
 function route(){
   const sec = SECTIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'orders';
@@ -573,6 +587,194 @@ addEventListener('hashchange', () => {
   route();
 });
 document.addEventListener('click', e => { const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); $('#' + j.dataset.jump)?.scrollIntoView({ behavior:'smooth' }); } });
+
+// ---------- 代购手续费与规则 ----------
+let fcfg = null, fdraft = null, fbase = '', feeBound = false;
+const FTYPES = { percent: '按比例收取', fixed: '固定金额', zero: '免手续费' };
+const fToDraft = (f) => ({
+  percent: String(f.percent), min: String(f.min), shipping: String(f.shipping),
+  rules: (f.rules || []).map((r) => ({ type: r.type, minItems: r.minItems == null ? '' : String(r.minItems), minRmb: r.minRmb == null ? '' : String(r.minRmb), value: r.type === 'zero' ? '' : String(r.value) })),
+});
+const fDirty = () => JSON.stringify(fdraft) !== fbase;
+function fRuleText(r, min) {
+  const c = []; if (r.minItems !== '') c.push(`满 ${r.minItems} 件`); if (r.minRmb !== '') c.push(`商品满 ¥${r.minRmb}`);
+  const a = r.type === 'zero' ? '免手续费' : r.type === 'fixed' ? `手续费 ¥${r.value}` : `手续费 ${r.value}%（最低 ¥${min}）`;
+  return c.length ? `${c.join('且')}：${a}` : '（未填写条件）';
+}
+async function loadFees(){
+  try {
+    fcfg = await api('/api/admin/fees'); fdraft = fToDraft(fcfg.fees); fbase = JSON.stringify(fdraft);
+    if (!feeBound) { feeBind(); feeBound = true; }
+    if (curSection === 'fees') renderFees();
+  }
+  catch (e) { if (e.status === 401 || e.status === 403) return boot(); $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function feeRuleRow(r, i){
+  return `<div class="frule" data-i="${i}">
+    <div class="fr-n">规则 ${i + 1}</div>
+    <div class="fr-cond"><label>件数 ≥ <input class="inp fr-items" value="${esc(r.minItems)}" inputmode="numeric" placeholder="不限"> 件</label>
+      <label>商品金额 ≥ <input class="inp fr-rmb" value="${esc(r.minRmb)}" inputmode="decimal" placeholder="不限"> 元</label></div>
+    <div class="fr-act"><select class="inp fr-type" aria-label="手续费方式">${Object.entries(FTYPES).map(([k, n]) => `<option value="${k}" ${r.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      ${r.type === 'zero' ? '' : `<input class="inp fr-val" value="${esc(r.value)}" inputmode="decimal" aria-label="手续费数值"><span>${r.type === 'percent' ? '% （仍不低于最低手续费）' : '元'}</span>`}</div>
+    <button class="btn btn-ghost btn-sm fr-del" type="button">删除</button>
+  </div>`;
+}
+function renderFees(){
+  const f = fcfg, L = f.limits, RL = f.ruleLimits;
+  const fallback = `程序默认值（${f.defaults.percent}%，最低 ${f.defaults.min} 元，邮费 ${f.defaults.shipping} 元）`;
+  const preview = fdraft.rules.map((r, i) => `${i + 1}. ${fRuleText(r, fdraft.min)}`).join('\n');
+  $('#main').innerHTML = `<div class="fade">
+    <div class="ph"><h1>代购手续费</h1><p>用户应付 = 商品价 + 代购手续费 + 邮费。手续费默认按比例收取，也可以按件数或金额设置特殊规则（如满 3 件免手续费）。保存后立即生效，已有订单不变。</p></div>
+    <section class="card">
+      <div class="card-hd"><span class="lg">${ico('yen')}</span><div class="grow"><h2>默认费用<span class="pill ${f.custom ? 'on' : 'none'}">${f.custom ? '后台设置' : '程序默认值'}</span></h2><p>没有命中下面任何特殊规则时使用</p></div></div>
+      <div class="card-bd">
+        <div class="frow">
+          <label class="fld"><span>手续费比例</span><div class="inp-wrap"><input class="inp num" id="fPct" inputmode="decimal" value="${esc(fdraft.percent)}"><span class="inp-suf">%</span></div></label>
+          <label class="fld"><span>最低手续费</span><div class="inp-wrap"><input class="inp num" id="fMin" inputmode="decimal" value="${esc(fdraft.min)}"><span class="inp-suf">元</span></div></label>
+          <label class="fld"><span>邮费（每单）</span><div class="inp-wrap"><input class="inp num" id="fShip" inputmode="decimal" value="${esc(fdraft.shipping)}"><span class="inp-suf">元</span></div></label>
+        </div>
+        <div class="rate-sub">范围：比例 ${L.percent.min}–${L.percent.max}%，最低手续费与邮费 ${L.min.min}–${L.min.max} 元。</div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-hd"><span class="lg">${ico('box')}</span><div class="grow"><h2>特殊规则</h2><p>按顺序匹配，第一条命中的生效。每条至少填一个条件（件数或金额，两个都填时需同时满足）。最多 ${f.maxRules} 条。</p></div></div>
+      <div class="card-bd" id="fRules">
+        ${fdraft.rules.length ? fdraft.rules.map(feeRuleRow).join('') : '<div class="empty">暂无特殊规则，所有订单都按默认费用计算</div>'}
+        <button class="btn btn-sec" id="fAdd" type="button" ${fdraft.rules.length >= f.maxRules ? 'disabled' : ''}>添加规则</button>
+        <pre class="rate-sub" id="fPreview" style="white-space:pre-wrap;font-family:inherit">${esc(preview ? '生效顺序：\n' + preview + `\n其余：${fdraft.percent}%（最低 ${fdraft.min} 元）` : '')}</pre>
+      </div>
+      <div class="card-ft"><span class="msg" id="msg-fees"></span>
+        ${f.custom ? `<button class="btn btn-ghost" id="feeReset" title="删除后台设置，改用${esc(fallback)}">恢复默认</button>` : ''}
+        <button class="btn btn-pri" id="feeSave" disabled>保存</button></div>
+    </section>
+    <section class="card"><div class="card-hd"><div class="grow"><h2>修改记录</h2><p>最近 15 次</p></div></div>
+      ${f.history.length ? `<ul class="log">${f.history.map(a => `<li><time>${new Date(a.t).toLocaleString('zh-CN', { dateStyle:'short', timeStyle:'short' })}</time><div><b>@${esc(a.user)}</b>${esc(a.detail)}</div></li>`).join('')}</ul>` : '<div class="empty">还没有修改记录</div>'}
+    </section></div>`;
+  updateFeeDirty();
+}
+function updateFeeDirty(){
+  const btn = $('#feeSave'); if (btn) btn.disabled = !fDirty();
+  const pv = $('#fPreview'); if (pv) pv.textContent = fdraft.rules.length ? '生效顺序：\n' + fdraft.rules.map((r, i) => `${i + 1}. ${fRuleText(r, fdraft.min)}`).join('\n') + `\n其余：${fdraft.percent}%（最低 ${fdraft.min} 元）` : '';
+}
+function feeBind(){
+  const main = $('#main');
+  main.addEventListener('input', e => {
+    const t = e.target;
+    if (['fPct', 'fMin', 'fShip'].includes(t.id)) { fdraft[{ fPct: 'percent', fMin: 'min', fShip: 'shipping' }[t.id]] = t.value; updateFeeDirty(); return; }
+    const row = t.closest('.frule'); if (!row) return;
+    const r = fdraft.rules[+row.dataset.i];
+    if (t.classList.contains('fr-items')) r.minItems = t.value;
+    else if (t.classList.contains('fr-rmb')) r.minRmb = t.value;
+    else if (t.classList.contains('fr-val')) r.value = t.value;
+    updateFeeDirty();
+  });
+  main.addEventListener('change', e => {
+    const t = e.target;
+    if (t.classList.contains('fr-type')) { const r = fdraft.rules[+t.closest('.frule').dataset.i]; r.type = t.value; if (r.type === 'zero') r.value = ''; renderFees(); }
+  });
+  main.addEventListener('click', async e => {
+    const t = e.target;
+    if (t.closest('#fAdd')) { fdraft.rules.push({ type: 'zero', minItems: '3', minRmb: '', value: '' }); renderFees(); }
+    else if (t.closest('.fr-del')) { fdraft.rules.splice(+t.closest('.frule').dataset.i, 1); renderFees(); }
+    else if (t.closest('#feeSave')) saveFees();
+    else if (t.closest('#feeReset')) resetFees();
+  });
+}
+async function saveFees(){
+  const btn = $('#feeSave');
+  try {
+    const d = await busy(btn, () => api('/api/admin/fees', fdraft));
+    fcfg = d; fdraft = fToDraft(d.fees); fbase = JSON.stringify(fdraft); renderFees();
+    if (d.changed) { toast('手续费设置已更新，前台立即生效'); setMsg('fees', '已保存', 'ok'); }
+  } catch (e) { if (e.status === 401 || e.status === 403) return boot(); setMsg('fees', e.message, 'bad'); }
+}
+async function resetFees(){
+  if (!confirm('删除后台设置，恢复默认手续费和邮费，并清空所有特殊规则？')) return;
+  try { fcfg = await api('/api/admin/fees', { reset: true }); fdraft = fToDraft(fcfg.fees); fbase = JSON.stringify(fdraft); renderFees(); toast('已恢复默认'); }
+  catch (e) { setMsg('fees', e.message, 'bad'); }
+}
+
+// ---------- 用户管理 ----------
+let ucfg = null, ubound = false;
+let ust = { q: '', role: '', status: '', page: 1 };
+const PROV_NAME = { google: '谷歌', wechat: '微信', wechatMp: '微信服务号' };
+async function loadUsers(){
+  try { await fetchUsers(); }
+  catch (e) { if (e.status === 401 || e.status === 403) return boot(); $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+async function fetchUsers(){
+  const qs = new URLSearchParams({ q: ust.q, role: ust.role, status: ust.status, page: ust.page });
+  ucfg = await api('/api/admin/users?' + qs);
+  ust.page = ucfg.page;
+  if (!ubound) { bindUsers(); ubound = true; }
+  if (curSection === 'users') renderUsers();
+}
+function userRow(u){
+  const isMe = !!me && u.id === me.id;
+  const provs = [...u.providers.map(p => PROV_NAME[p] || p), ...(u.hasPassword ? ['账号密码'] : [])].join('、') || '—';
+  const actions = isMe ? '<span class="sub">当前登录的你</span>' : `
+    <button class="btn btn-ghost btn-sm" data-u="role" data-id="${u.id}" data-to="${u.role === 'admin' ? 'user' : 'admin'}">${u.role === 'admin' ? '取消管理员' : '设为管理员'}</button>
+    <button class="btn btn-ghost btn-sm" data-u="status" data-id="${u.id}" data-to="${u.disabled ? '0' : '1'}">${u.disabled ? '启用账号' : '停用账号'}</button>`;
+  return `<tr class="${u.disabled ? 'u-off' : ''}">
+    <td><b>${esc(u.nickname)}</b><div class="sub">@${esc(u.username)} · #${u.id}${isMe ? ' · 你' : ''}</div></td>
+    <td>${esc(u.phone || '—')}<div class="sub">${esc(u.email || '')}</div></td>
+    <td>${esc(provs)}</td>
+    <td>${new Date(u.created).toLocaleDateString('zh-CN')}</td>
+    <td>${u.orders}</td>
+    <td><span class="pill ${u.role === 'admin' ? 'on' : 'none'}">${u.role === 'admin' ? '管理员' : '普通用户'}</span> <span class="pill ${u.disabled ? 'none' : 'on'}">${u.disabled ? '已停用' : '正常'}</span></td>
+    <td class="u-acts">${actions}</td>
+  </tr>`;
+}
+function renderUsers(){
+  const c = ucfg;
+  const pager = c.pages > 1 ? `<button class="btn btn-ghost btn-sm" data-u="page" data-to="${c.page - 1}" ${c.page <= 1 ? 'disabled' : ''}>上一页</button>
+    <span class="sub">第 ${c.page} / ${c.pages} 页 · 共 ${c.total} 人</span>
+    <button class="btn btn-ghost btn-sm" data-u="page" data-to="${c.page + 1}" ${c.page >= c.pages ? 'disabled' : ''}>下一页</button>` : `<span class="sub">共 ${c.total} 人</span>`;
+  $('#main').innerHTML = `<div class="fade">
+    <div class="ph"><h1>用户管理</h1><p>查看前台注册的用户，设置或取消管理员，停用违规账号。停用后该账号立即下线、无法登录；不能修改或停用你自己。</p></div>
+    <section class="card">
+      <div class="card-hd"><span class="lg">${ico('user')}</span><div class="grow"><h2>用户列表</h2><p>共 ${c.counts.all} 人 · 管理员 ${c.counts.admin} 人 · 已停用 ${c.counts.disabled} 人</p></div></div>
+      <div class="card-bd">
+        <div class="u-bar">
+          <input class="inp" id="uQ" type="search" placeholder="搜索用户名、昵称、手机、邮箱或 ID" value="${esc(ust.q)}" autocomplete="off">
+          <select class="inp" id="uRole" aria-label="角色"><option value="">全部角色</option><option value="admin" ${ust.role === 'admin' ? 'selected' : ''}>管理员</option><option value="user" ${ust.role === 'user' ? 'selected' : ''}>普通用户</option></select>
+          <select class="inp" id="uStatus" aria-label="状态"><option value="">全部状态</option><option value="active" ${ust.status === 'active' ? 'selected' : ''}>正常</option><option value="disabled" ${ust.status === 'disabled' ? 'selected' : ''}>已停用</option></select>
+        </div>
+        ${c.users.length ? `<div class="pv-wrap"><table class="pv u-tbl"><thead><tr><th>用户</th><th>联系方式</th><th>登录方式</th><th>注册时间</th><th>订单</th><th>角色 / 状态</th><th>操作</th></tr></thead><tbody>${c.users.map(userRow).join('')}</tbody></table></div>` : '<div class="empty">没有符合条件的用户</div>'}
+        <div class="u-pager">${pager}</div>
+      </div>
+    </section></div>`;
+}
+function bindUsers(){
+  const main = $('#main');
+  main.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.id === 'uRole' || t.id === 'uStatus' || t.id === 'uQ') {
+      ust = { ...ust, q: $('#uQ') ? $('#uQ').value.trim() : ust.q, role: $('#uRole') ? $('#uRole').value : ust.role, status: $('#uStatus') ? $('#uStatus').value : ust.status, page: 1 };
+      if (curSection === 'users') await fetchUsers().catch(err => toast(err.message, 'bad'));
+    }
+  });
+  main.addEventListener('keydown', e => { if (e.target.id === 'uQ' && e.key === 'Enter') { e.preventDefault(); e.target.dispatchEvent(new Event('change')); } });
+  main.addEventListener('click', async e => {
+    const b = e.target.closest('[data-u]'); if (!b || b.disabled) return;
+    try {
+      if (b.dataset.u === 'page') { ust.page = +b.dataset.to; await fetchUsers(); return; }
+      const u = ucfg.users.find(x => x.id === +b.dataset.id); if (!u) return;
+      if (b.dataset.u === 'role') {
+        const to = b.dataset.to;
+        if (!confirm(to === 'admin' ? `将 @${u.username} 设为管理员？管理员可以访问整个后台，包括订单、手续费、汇率和用户管理。` : `取消 @${u.username} 的管理员身份？`)) return;
+        await api(`/api/admin/users/${u.id}/role`, { role: to });
+        toast(to === 'admin' ? '已设为管理员' : '已取消管理员');
+      } else {
+        const disable = b.dataset.to === '1';
+        if (!confirm(disable ? `停用 @${u.username}？该账号会立即下线，无法再登录。已有订单不受影响。` : `启用 @${u.username}？`)) return;
+        await api(`/api/admin/users/${u.id}/status`, { disabled: disable });
+        toast(disable ? '账号已停用' : '账号已启用');
+      }
+      await fetchUsers();
+    } catch (err) { if (err.status === 401 || err.status === 403) return boot(); toast(err.message, 'bad'); }
+  });
+}
 
 // ---------- 汇率设置 ----------
 let rcfg = null;
@@ -745,7 +947,7 @@ function orow(o){
   }[o.status] || `<span class="st ${o.status}">${OST[o.status]}</span>`;
   return `<div class="orow ${cur && cur.id === o.id ? 'sel' : ''}" data-o="open" data-v="${esc(o.id)}">
     <img class="thumb" src="${esc(o.item.thumb)}" alt="" loading="lazy">
-    <div class="t"><b title="${esc(o.item.title)}">${esc(o.item.title)}</b>
+    <div class="t"><b title="${esc(o.item.title)}">${esc(o.item.title)}${(o.items || []).length > 1 ? ` <span class="tag">等 ${o.items.length} 件</span>` : ''}</b>
       <div class="sub"><code>${esc(o.id)}</code>${o.item.mode === 'auction' ? '<span class="tag auc">拍卖</span>' : ''}${o.item.seller === 'shop' ? '<span class="tag">店铺</span>' : ''}${o.remark ? '<span class="tag rm" title="' + esc(o.remark) + '">有备注</span>' : ''}${p.check && p.check.status === 'sold_out' ? '<span class="tag auc">已售出</span>' : ''}</div></div>
     <div class="amt"><b>${o.maxBid ? '≤ ' : ''}${yen(o.jpy)}</b><span>${rmb(o.rmb)}</span></div>
     <div class="who2"><b>${esc(o.customer.nickname)} <span>@${esc(o.customer.username)}</span></b>
@@ -770,15 +972,19 @@ $('#dw').addEventListener('close', () => { cur = null; document.querySelectorAll
 $('#dw').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // 点遮罩关闭
 
 function checkBox(o){
-  const k = o.proc.check;
-  if (!k) return o.item.seller === 'shop' ? `<div class="chk unk">${ico('alert')}<span>店铺商品无法自动核验，请打开煤炉页面确认是否在售、价格是否变化</span></div>` : '';
+  const k = o.proc.check, its = o.items || [o.item];
+  if (!k) return its.some(i => i.seller === 'shop') ? `<div class="chk unk">${ico('alert')}<span>含店铺商品，无法自动核验，请打开煤炉页面确认是否在售、价格是否变化</span></div>` : '';
   const when = '核验于 ' + tm(k.t);
-  if (k.status === 'unknown') return `<div class="chk unk">${ico('alert')}<span>无法自动核验（店铺商品或煤炉暂时无法访问），请打开煤炉页面人工确认 · ${when}</span></div>`;
-  if (k.status !== 'on_sale') return `<div class="chk bad">${ico('alert')}<span><b>商品已售出或下架</b>，无法采购，建议标记采购失败并退款 · ${when}</span></div>`;
-  const limit = o.maxBid || o.item.jpy, diff = k.jpy - (o.maxBid ? o.maxBid : o.item.jpy);
-  if (o.maxBid) return `<div class="chk ${k.jpy > limit ? 'bad' : 'ok'}">${ico(k.jpy > limit ? 'alert' : 'check')}<span>拍卖进行中，当前价 ${yen(k.jpy)}，委托上限 ${yen(o.maxBid)}${k.jpy > limit ? '，已超过上限' : ''} · ${when}</span></div>`;
-  if (diff > 0) return `<div class="chk bad">${ico('alert')}<span><b>卖家涨价 ${yen(diff)}</b>：现价 ${yen(k.jpy)}，下单时 ${yen(o.item.jpy)}。请与用户沟通补差价，或标记采购失败 · ${when}</span></div>`;
-  return `<div class="chk ok">${ico('check')}<span>在售，现价 ${yen(k.jpy)}${diff < 0 ? `（比下单时便宜 ${yen(-diff)}）` : '，价格未变'} · ${when}</span></div>`;
+  // 多件商品：列出售出 / 无法核验的商品
+  const bad1 = (k.items || []).filter(i => i.status === 'sold_out').map(i => its.find(x => x.id === i.id)?.title || i.id);
+  const unk1 = (k.items || []).filter(i => i.status === 'unknown').length;
+  const multi = its.length > 1 ? `（${its.length} 件）` : '';
+  if (k.status === 'unknown') return `<div class="chk unk">${ico('alert')}<span>无法自动核验${unk1 ? `（${unk1} 件）` : ''}（店铺商品或煤炉暂时无法访问），请打开煤炉页面人工确认 · ${when}</span></div>`;
+  if (k.status !== 'on_sale') return `<div class="chk bad">${ico('alert')}<span><b>商品已售出或下架</b>${bad1.length ? `：${esc(bad1.join('、'))}` : ''}，无法采购，建议标记采购失败并退款 · ${when}</span></div>`;
+  if (o.maxBid) { const limit = o.maxBid; return `<div class="chk ${k.jpy > limit ? 'bad' : 'ok'}">${ico(k.jpy > limit ? 'alert' : 'check')}<span>拍卖进行中，当前价 ${yen(k.jpy)}，委托上限 ${yen(o.maxBid)}${k.jpy > limit ? '，已超过上限' : ''} · ${when}</span></div>`; }
+  const diff = k.jpy - o.jpy;
+  if (diff > 0) return `<div class="chk bad">${ico('alert')}<span><b>卖家涨价 ${yen(diff)}</b>${multi}：现价合计 ${yen(k.jpy)}，下单时 ${yen(o.jpy)}。请与用户沟通补差价，或标记采购失败 · ${when}</span></div>`;
+  return `<div class="chk ok">${ico('check')}<span>在售${multi}，现价合计 ${yen(k.jpy)}${diff < 0 ? `（比下单时便宜 ${yen(-diff)}）` : '，价格未变'} · ${when}</span></div>`;
 }
 
 function logLabel(l){ return l.s === 'paid' && l.by ? '放回待采购' : { pending_pay:'用户下单', paid:'用户付款', purchasing:'接单', purchased:'已在煤炉下单', arrived:'到达日本仓库', shipped:'国际发货', done:'完成', failed:'采购失败', cancelled:'订单取消' }[l.s] || l.s; }
@@ -793,13 +999,14 @@ function renderDrawer(){
     <div class="dw-hd"><h3 id="dwTitle">订单详情 <code>${esc(o.id)}</code><span class="st ${o.status}">${OST[o.status]}</span></h3><button class="x" data-o="close" aria-label="关闭">${ico('x')}</button></div>
     <div class="dw-bd">
       <div class="dsec"><h4>商品</h4>
-        <div class="item-box"><img src="${esc(o.item.thumb)}" alt="">
-          <div class="t"><b>${esc(o.item.title)}</b>
-            <div class="sub"><span class="tag">煤炉 ID <code>${esc(o.item.id)}</code></span>${o.item.mode === 'auction' ? '<span class="tag auc">拍卖 · 委托出价</span>' : '<span class="tag">直接购买</span>'}${o.item.seller === 'shop' ? '<span class="tag">Mercari Shops</span>' : '<span class="tag">个人卖家</span>'}</div>
-            <div class="btns"><a class="btn ${o.status === 'purchasing' ? 'btn-pri' : 'btn-sec'} btn-sm" href="${esc(o.item.url)}" target="_blank" rel="noopener noreferrer">在煤炉打开 ${ico('ext')}</a>
-              ${['paid', 'purchasing'].includes(o.status) && o.item.seller !== 'shop' ? `<button class="btn btn-sec btn-sm" data-o="check">${ico('refresh')}核验在售与价格</button>` : ''}
-              <button class="btn btn-ghost btn-sm" data-copy="${esc(o.item.id)}">复制 ID</button></div>
-          </div></div>
+        ${(o.items || [o.item]).map((it, i, arr) => `<div class="item-box"><img src="${esc(it.thumb)}" alt="">
+          <div class="t"><b>${esc(it.title)}</b>
+            <div class="sub"><span class="tag">煤炉 ID <code>${esc(it.id)}</code></span>${it.mode === 'auction' ? '<span class="tag auc">拍卖 · 委托出价</span>' : '<span class="tag">直接购买</span>'}${it.seller === 'shop' ? '<span class="tag">Mercari Shops</span>' : '<span class="tag">个人卖家</span>'}</div>
+            <div class="btns"><a class="btn ${o.status === 'purchasing' ? 'btn-pri' : 'btn-sec'} btn-sm" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">在煤炉打开 ${ico('ext')}</a>
+              ${['paid', 'purchasing'].includes(o.status) && it.seller !== 'shop' && i === arr.length - 1 && arr.length === 1 ? `<button class="btn btn-sec btn-sm" data-o="check">${ico('refresh')}核验在售与价格</button>` : ''}
+              <button class="btn btn-ghost btn-sm" data-copy="${esc(it.id)}">复制 ID</button></div>
+          </div></div>`).join('')}
+        ${(o.items || []).length > 1 && ['paid', 'purchasing'].includes(o.status) && o.items.some((it) => it.seller !== 'shop') ? `<div class="btns" style="margin:4px 0 10px"><button class="btn btn-sec btn-sm" data-o="check">${ico('refresh')}逐件核验在售与价格</button></div>` : ''}
         ${['paid', 'purchasing'].includes(o.status) ? checkBox(o) : ''}
       </div>
 
@@ -807,6 +1014,7 @@ function renderDrawer(){
         <dt>${o.maxBid ? '委托出价上限' : '下单时价格'}</dt><dd><b>${yen(o.jpy)}</b>${o.maxBid ? `（下单时当前价 ${yen(o.item.jpy)}）` : ''}</dd>
         <dt>汇率</dt><dd>100 円 = ${o.rate} 元</dd>
         <dt>用户已付</dt><dd><b>${o.status === 'pending_pay' ? '未支付' : rmb(o.rmb)}</b>${o.paid ? ' · ' + tm(o.paid) : ''}</dd>
+        ${o.breakdown ? `<dt>费用明细</dt><dd>商品 ${rmb(o.breakdown.goodsRmb)} + 代购手续费 ${rmb(o.breakdown.feeRmb)}（${o.breakdown.feeNote || `${o.breakdown.feePercent}%，最低 ${o.breakdown.feeMin} 元`}${o.breakdown.feeRule ? `；命中规则「${esc(o.breakdown.feeRule)}」` : ''}）+ 邮费 ${rmb(o.breakdown.shippingRmb)}</dd>` : ''}
         ${p.actualJpy ? `<dt>煤炉实付</dt><dd>${yen(p.actualJpy)}${p.shippingJpy ? ` + 国内运费 ${yen(p.shippingJpy)}` : ''}${diff ? ` · <span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '超出' : '节省'} ${yen(Math.abs(diff))}</span>` : ''}</dd>` : ''}
         ${p.mercariNo ? `<dt>煤炉订单号</dt><dd><code>${esc(p.mercariNo)}</code></dd>` : ''}
         ${p.weight ? `<dt>入库重量</dt><dd>${p.weight} 克</dd>` : ''}
@@ -840,7 +1048,7 @@ function actionPanel(o){
   switch (o.status) {
     case 'paid': return `<div class="dw-ft"><div class="abtns"><span class="hint">接单后用户不能再取消订单</span>${failBtn}<button class="btn btn-pri" data-o="act" data-v="claim">接单，开始采购</button></div></div>`;
     case 'purchasing': {
-      const k = p.check && p.check.status === 'on_sale' ? p.check.jpy : o.item.jpy;
+      const k = p.check && p.check.status === 'on_sale' ? p.check.jpy : o.jpy;
       return `<div class="dw-ft"><form id="actF" data-act="purchased"><div class="aform">
         <label class="field"><span>煤炉实付金额（日元）</span><input class="inp" name="actualJpy" inputmode="numeric" required value="${Math.min(k, o.jpy) || k}"></label>
         <label class="field"><span>日本国内运费（日元）<small style="display:inline;margin:0">卖家包邮填 0</small></span><input class="inp" name="shippingJpy" inputmode="numeric" placeholder="0"></label>

@@ -1,7 +1,8 @@
-// 管理后台接口（/api/admin/*）。目前包含：初始化管理员、代购订单、第三方登录配置、汇率设置
+// 管理后台接口（/api/admin/*）。包含：初始化管理员、用户管理、代购订单、第三方登录配置、汇率与手续费设置
 const account = require('./account');
 const oauth = require('./oauth');
 const rate = require('./rate');
+const fees = require('./fees');
 const { HttpError } = account;
 const bad = (m) => new HttpError(400, 'bad_request', m);
 
@@ -135,15 +136,77 @@ function saveRate(admin, b) {
   return { ...rateView(), changed: true };
 }
 
+// ---------- 代购手续费与邮费 ----------
+function feesView() {
+  return {
+    fees: account.feeConfig(), defaults: fees.DEFAULT_FEES, limits: fees.LIMITS, ruleLimits: fees.RULE_LIMITS, maxRules: fees.MAX_RULES,
+    custom: !!account.getSetting('fees'),
+    history: account.auditLog(200).filter((a) => a.action === 'fees_save').slice(0, 15),
+  };
+}
+const blank = (v) => v === '' || v == null;
+// 校验一条手续费规则，返回清洗后的规则
+function parseRule(r, i) {
+  const n = `第 ${i + 1} 条规则`;
+  if (!fees.RULE_TYPES.includes(r.type)) throw bad(`${n}：请选择手续费方式`);
+  const L = fees.RULE_LIMITS;
+  let minItems = null, minRmb = null;
+  if (!blank(r.minItems)) {
+    minItems = Number(r.minItems);
+    if (!Number.isInteger(minItems) || minItems < L.minItems.min || minItems > L.minItems.max) throw bad(`${n}：件数应为 ${L.minItems.min} 到 ${L.minItems.max} 之间的整数`);
+  }
+  if (!blank(r.minRmb)) {
+    minRmb = fees.round2(Number(r.minRmb));
+    if (!(minRmb >= L.minRmb.min) || minRmb > L.minRmb.max) throw bad(`${n}：金额应在 ${L.minRmb.min} 到 ${L.minRmb.max} 元之间`);
+  }
+  if (minItems == null && minRmb == null) throw bad(`${n}：请至少填写一个条件（件数或金额）`);
+  let value = 0;
+  if (r.type !== 'zero') {
+    const lim = r.type === 'percent' ? L.percent : L.value;
+    value = fees.round2(Number(r.value));
+    if (blank(r.value) || !(value >= lim.min) || value > lim.max) throw bad(`${n}：${r.type === 'percent' ? '手续费比例' : '固定手续费'}应在 ${lim.min} 到 ${lim.max} 之间`);
+  }
+  return { type: r.type, minItems, minRmb, value };
+}
+function saveFees(admin, b) {
+  const before = account.feeConfig();
+  if (b.reset) {
+    if (!account.getSetting('fees')) return { ...feesView(), changed: false };
+    account.setSetting('fees', undefined);
+    account.audit(admin, 'fees_save', `恢复默认：手续费 ${fees.DEFAULT_FEES.percent}%（最低 ${fees.DEFAULT_FEES.min} 元），邮费 ${fees.DEFAULT_FEES.shipping} 元，无特殊规则`);
+    return { ...feesView(), changed: true };
+  }
+  const next = {};
+  for (const [k, lim] of Object.entries(fees.LIMITS)) {
+    const v = fees.round2(+String(b[k] ?? '').trim());
+    if (String(b[k] ?? '').trim() === '' || !Number.isFinite(v)) throw bad(`请填写${lim.label}`);
+    if (v < lim.min || v > lim.max) throw bad(`${lim.label}应在 ${lim.min} 到 ${lim.max} 之间`);
+    next[k] = v;
+  }
+  const list = Array.isArray(b.rules) ? b.rules : [];
+  if (list.length > fees.MAX_RULES) throw bad(`手续费规则最多 ${fees.MAX_RULES} 条`);
+  next.rules = list.map(parseRule);
+  const same = Object.keys(fees.LIMITS).every((k) => next[k] === before[k]) && JSON.stringify(next.rules) === JSON.stringify(before.rules);
+  if (same && account.getSetting('fees')) return { ...feesView(), changed: false };
+  account.setSetting('fees', { ...next, t: Date.now(), uid: admin.id, by: admin.username });
+  const rs = next.rules.map((r) => fees.describeRule(r, next.min));
+  account.audit(admin, 'fees_save', `手续费 ${before.percent}% → ${next.percent}%（最低 ${before.min} → ${next.min} 元），邮费 ${before.shipping} → ${next.shipping} 元；规则 ${rs.length ? rs.join('；') : '无'}`);
+  return { ...feesView(), changed: true };
+}
+
 // ---------- 代购订单 ----------
 // 采购前到煤炉核验商品是否还在售、价格是否变化；核验失败不影响订单，只记录结果
 async function checkItem(id, ctx) {
   const o = account.adminGetOrder(id).order;
-  let snap = null;
-  try { snap = await ctx.itemSnapshot({ id: o.item.id, mode: o.item.mode, title: o.item.title, jpy: o.item.jpy, thumb: o.item.thumb, status: 'on_sale' }); } catch {}
-  // Mercari Shops 商品没有公开详情接口，无法核验
-  if (o.item.seller === 'shop') snap = null;
-  return account.adminRecordCheck(id, snap);
+  const items = [];
+  for (const it of o.items || [o.item]) {
+    let snap = null;
+    try { snap = await ctx.itemSnapshot({ id: it.id, mode: it.mode, title: it.title, jpy: it.jpy, thumb: it.thumb, status: 'on_sale' }); } catch {}
+    // Mercari Shops 商品没有公开详情接口，无法核验
+    if (it.seller === 'shop') snap = null;
+    items.push(snap ? { id: it.id, status: snap.status, jpy: snap.jpy } : { id: it.id, status: 'unknown', jpy: it.jpy });
+  }
+  return account.adminRecordCheck(id, items);
 }
 
 // 返回 undefined 表示不是本模块的接口
@@ -165,6 +228,14 @@ async function handle(req, p, post, body, ctx = {}) {
   if ((m = p.match(/^\/api\/admin\/orders\/([\w-]+)$/))) return post ? account.adminOrderAction(admin, m[1], body) : account.adminGetOrder(m[1]);
   if (p === '/api/admin/rate' && !post) return rateView();
   if (p === '/api/admin/rate' && post) return saveRate(admin, body);
+  if (p === '/api/admin/fees' && !post) return feesView();
+  if (p === '/api/admin/fees' && post) return saveFees(admin, body);
+  if (p === '/api/admin/users' && !post) {
+    const q = ctx.query || new URLSearchParams();
+    return account.adminListUsers({ q: q.get('q') || '', role: q.get('role') || '', status: q.get('status') || '', page: q.get('page') });
+  }
+  const mu = p.match(/^\/api\/admin\/users\/(\d+)\/(role|status)$/);
+  if (mu && post) return mu[2] === 'role' ? account.adminSetRole(admin, mu[1], body.role) : account.adminSetDisabled(admin, mu[1], !!body.disabled);
 }
 
 module.exports = { handle };

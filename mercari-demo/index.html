@@ -5,7 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<title>煤炉市集 代购 Demo</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff6b9a%22/%3E%3Cstop offset=%220.3%22 stop-color=%22%23ffb36b%22/%3E%3Cstop offset=%220.55%22 stop-color=%22%235ee6c4%22/%3E%3Cstop offset=%220.8%22 stop-color=%22%235b8cff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b264ff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23g)%22/%3E%3Cpath transform=%22translate(35 3) rotate(45 12 12) scale(0.95)%22 fill=%22%23fff%22 d=%22M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z%22/%3E%3Cpath d=%22M24 30 V26 Q24 20 30 20 Q36 20 36 26 V30%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M16 30 H48 L51 53 Q51.3 56 48 56 H16 Q12.7 56 13 53 Z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M32 48 L25.4 41.4 C23.4 39.4 23.9 35.2 27.1 34.6 C29.2 34.2 31 35.4 32 37 C33 35.4 34.8 34.2 36.9 34.6 C40.1 35.2 40.6 39.4 38.6 41.4 Z%22 fill=%22url(%23g)%22/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<title>煤炉市集｜日本 Mercari 煤炉代购，中文搜索日本二手好物</title>
+<meta name="description" content="煤炉市集是面向中文用户的日本 Mercari（煤炉）代购服务：支持中文或日文搜索日本煤炉商品，实时显示日元折合人民币的参考价，提供收藏、购物车与代购订单管理，轻松海淘日本二手与热门好物。">
+<meta name="keywords" content="日本代购,煤炉代购,Mercari代购,煤炉市集,日本海淘,日本二手,日本煤炉,中文搜索日本商品,日元汇率">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="煤炉市集">
+<meta property="og:title" content="煤炉市集｜日本 Mercari 煤炉代购">
+<meta property="og:description" content="中文搜索日本煤炉（Mercari）商品，实时日元换算人民币，收藏、购物车、代购订单一站式管理。">
+<meta property="og:locale" content="zh_CN">
+<link rel="canonical" href="https://ml.rgballwin.com/">
+<meta property="og:url" content="https://ml.rgballwin.com/">
+<meta property="og:image" content="https://ml.rgballwin.com/icons/apple-touch-icon.png">
+<meta property="og:image:width" content="180">
+<meta property="og:image:height" content="180">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"煤炉市集","alternateName":"煤炉市集 代购","description":"日本 Mercari（煤炉）代购与海淘服务，支持中文搜索日本煤炉商品并显示人民币参考价。","inLanguage":"zh-CN","url":"https://ml.rgballwin.com/"}
+</script>
 <style>
 :root {
   --brand:#f0443f; --brand-ink:#fff; --brand-soft:#fff1f0; --brand-line:#ffd3d0;
@@ -62,6 +80,16 @@ svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stro
 .rate-pill b { color:var(--brand); }
 .icon-btn { position:relative; height:40px; min-width:40px; padding:0 12px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; gap:6px; color:var(--ink-2); transition:background .15s; white-space:nowrap; }
 .icon-btn:hover { background:var(--card); color:var(--ink); }
+.cart-badge { position:absolute; top:2px; right:2px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:var(--brand); color:#fff; font-size:11px; line-height:17px; text-align:center; font-weight:700; }
+.cart-hint { color:var(--mute); font-size:13px; margin-bottom:12px; }
+.cart-list { display:flex; flex-direction:column; gap:10px; }
+.cart-row { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:12px; cursor:pointer; }
+.cart-row img { width:56px; height:56px; object-fit:cover; border-radius:8px; flex:none; background:var(--card); }
+.cart-row .t { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.cart-row .t b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.cart-row .t span { color:var(--mute); font-size:13px; }
+.osum-hd { color:var(--mute); font-size:13px; margin-bottom:8px; }
+.osum-list .osum + .osum { margin-top:8px; }
 .dot { position:absolute; top:4px; right:4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--brand); color:#fff; font-size:10px; line-height:16px; font-weight:700; text-align:center; }
 .avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#ffb199,#f0443f); color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
 .menu-wrap { position:relative; }
@@ -122,6 +150,7 @@ svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stro
 .heart.bump { animation:bump .35s var(--ease); }
 @media (hover:none) { .heart { opacity:1; transform:none; } }
 .card .bd { padding:10px 2px 0; }
+.card .why { font-size:11px; color:var(--brand); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .card .t { font-size:13px; color:var(--ink-2); line-height:1.45; height:2.9em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .card .p { margin-top:4px; display:flex; align-items:baseline; gap:6px; }
 .price { color:var(--brand); font-weight:750; letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
@@ -338,6 +367,11 @@ textarea.inp { height:auto; min-height:76px; padding:10px 14px; resize:vertical;
   .tb-left::-webkit-scrollbar { display:none; }
   .row2 { grid-template-columns:1fr; gap:0; }
 }
+.seo-intro { margin:48px 0 8px; padding:24px 26px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); color:var(--ink-2); font-size:14px; line-height:1.75; }
+.seo-intro h2 { margin:0 0 10px; font-size:18px; color:var(--ink); }
+.seo-intro h3 { margin:18px 0 6px; font-size:15px; color:var(--ink); }
+.seo-intro p, .seo-intro li { margin:0 0 8px; }
+.seo-intro ul { margin:0; padding-left:20px; }
 </style>
 </head>
 <body>
@@ -346,6 +380,7 @@ textarea.inp { height:auto; min-height:76px; padding:10px 14px; resize:vertical;
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19.5 12.6 12 20l-7.5-7.4A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 7.5 6.4z"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H7"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H3"/></symbol>
@@ -374,6 +409,7 @@ textarea.inp { height:auto; min-height:76px; padding:10px 14px; resize:vertical;
       <div class="suggest" id="suggest"></div>
     </div>
     <div class="hd-right">
+      <button class="icon-btn" data-a="cart" title="购物车"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">购物车</span><span class="cart-badge" id="cartBadge" hidden>0</span></button>
       <span class="rate-pill" id="ratePill" title="汇率">100円 ≈ <b id="rate">--</b> 元</span>
       <div id="userBox"></div>
     </div>
@@ -389,6 +425,23 @@ textarea.inp { height:auto; min-height:76px; padding:10px 14px; resize:vertical;
   </div>
   <div class="grid" id="grid"></div>
   <div class="more" id="more"></div>
+  <section class="seo-intro" aria-labelledby="seoH">
+    <h2 id="seoH">煤炉市集：日本 Mercari 代购与海淘服务</h2>
+    <p>煤炉市集（Mercari，日本煤炉）是日本知名的二手与闲置交易平台。本站为中文用户提供日本煤炉商品的代购与海淘体验：可以用中文或日文搜索商品，浏览实时商品信息与图片，并查看日元折合人民币的参考价。</p>
+    <h3>什么是代购？</h3>
+    <p>代购是指由代理人代为在海外平台下单、采购并转运商品。使用煤炉市集，你可以像在国内电商一样浏览、收藏、加入购物车，并管理代购订单。</p>
+    <h3>主要功能</h3>
+    <ul>
+      <li>中文 / 日文关键词搜索日本煤炉（Mercari）商品</li>
+      <li>分类浏览，支持排序与筛选</li>
+      <li>实时日元汇率换算为人民币参考价</li>
+      <li>收藏商品、购物车与代购订单管理</li>
+      <li>账号登录，数据保存在个人账户中</li>
+    </ul>
+    <h3>常见问题</h3>
+    <p><strong>商品价格如何换算？</strong>页面右上角显示当前日元兑人民币汇率，商品价格按该汇率折算为人民币参考价，最终以下单时的实际价格为准。</p>
+    <p><strong>商品数据从哪里来？</strong>商品数据与图片由本站服务器实时从煤炉（Mercari）获取，本站仅供学习演示。</p>
+  </section>
   <div class="foot">商品数据与图片由本站服务器实时从煤炉（Mercari）获取 · 仅供学习演示</div>
 </main>
 <button class="to-top" id="toTop" data-a="top" aria-label="回到顶部"><svg class="i"><use href="#i-up"/></svg></button>
@@ -402,6 +455,7 @@ textarea.inp { height:auto; min-height:76px; padding:10px 14px; resize:vertical;
 <script>
 // ---------- 配置（ID 与 Mercari 主数据一致） ----------
 let RATE = 4.3258;
+let FEES = { percent: 8, min: 10, shipping: 60 };   // 代购手续费(%) / 最低手续费 / 邮费(元/单)，后台设置，每次搜索带回
 const CATS = [['all','全部','✨'],['anime','动漫周边','🧸'],['game','游戏 · 音乐','🎮'],['women','女装','👗'],['men','男装','👔'],
   ['beauty','美妆','💄'],['book','书籍漫画','📚'],['home','家居厨房','🏠'],['digi','数码家电','📷'],['sport','运动户外','🎣']];
 const TYPES  = [['shop','店铺卖家'],['personal','个人卖家'],['auction','拍卖'],['direct','直购']];
@@ -461,6 +515,8 @@ function toQuery(){
   return p.toString();
 }
 const filterCount = () => KEYS.reduce((n, k) => n + state[k].length, 0) + (state.price ? 1 : 0);
+// 首页（没有搜索词、分类、筛选、排序）走个性化推荐流
+const isHome = () => !state.q && state.cat === 'all' && !filterCount() && state.sort === 'rec';
 
 // 搜索历史（本机）
 const hist = { get: () => { try { return JSON.parse(localStorage.getItem('mh') || '[]'); } catch { return []; } },
@@ -508,15 +564,16 @@ async function load(reset = true, push = true){
   } else $('#more').innerHTML = '<span class="spin"></span>加载中…';
   loading = true;
   try {
-    const r = await fetch('/api/search?' + toQuery() + (page > 1 ? '&page=' + page : ''));
+    const home = isHome();
+    const r = await fetch(home ? '/api/feed?page=' + page : '/api/search?' + toQuery() + (page > 1 ? '&page=' + page : ''));
     const d = await r.json().catch(() => ({}));
     if (my !== reqId) return;
     if (!r.ok) throw new Error(r.status === 429 ? '请求太频繁，请稍后再试' : '煤炉数据暂时获取失败（' + (d.error || r.status) + '）');
-    setRate(d.rate, d.rateUpdated);
-    pages = d.pages; hasNext = d.hasNext;
+    setRate(d.rate, d.rateUpdated, d.fees);
+    pages = home ? (d.hasNext ? page + 1 : page) : d.pages; hasNext = d.hasNext;
     if (reset) {
       $('#grid').innerHTML = '';
-      $('#cnt').textContent = `${d.total >= 15000 ? '15,000+' : d.total.toLocaleString()} 件商品`;
+      $('#cnt').textContent = home ? (d.personalized ? '根据你的浏览推荐' : '热门商品') : `${d.total >= 15000 ? '15,000+' : d.total.toLocaleString()} 件商品`;
       if (state.q && (d.keyword !== state.q || state.jp)) $('#trHint').innerHTML = `<span class="tr">${state.jp ? '按原文搜索' : '已转为日文：' + esc(d.keyword)}<button data-a="jp">${state.jp ? '自动翻译' : '改用原文'}</button></span>`;
     }
     const fresh = d.items.filter(it => !items.has(it.id));
@@ -544,7 +601,7 @@ function cardHTML(it, i){
       <div class="badges">${sold ? '<span class="bdg sold">已售出</span>' : ''}${it.mode === 'auction' ? '<span class="bdg auc">拍卖</span>' : it.seller === 'shop' ? '<span class="bdg shop">店铺</span>' : ''}</div>
       <button class="heart ${favIds.has(it.id) ? 'on' : ''}" data-a="fav" data-v="${esc(it.id)}" aria-label="收藏">${ico('heart')}</button>
     </div>
-    <div class="bd"><div class="t" title="${esc(it.title)}">${esc(it.title)}</div>
+    <div class="bd"><div class="t" title="${esc(it.title)}">${esc(it.title)}</div>${it.reason ? `<div class="why">${esc(it.reason)}</div>` : ''}
       <div class="p">${money(it.rmb)}<span class="jpy">${yen(it.jpy)}</span></div>
       <div class="m">${it.auction ? `<span>${it.auction.bids} 次出价</span><i></i><span>剩 ${left(it.auction.deadline)}</span>` : `<span class="c">${label(CONDS, it.cond) || '—'}</span><i></i><span>${ago(it.created)}</span>`}</div>
     </div></article>`;
@@ -586,6 +643,7 @@ function detailHTML(it, d){
   </div>
   <div class="dlg-ft">
     <button class="round-btn ${faved ? 'on' : ''}" id="dFav" data-a="dfav" aria-label="收藏">${ico('heart')}</button>
+    ${it.mode === 'auction' ? '' : `<button class="btn btn-sec btn-lg" data-a="cart-add" ${sold || cartHas(it.id) ? 'disabled' : ''}>${cartHas(it.id) ? '已在购物车' : '加入购物车'}</button>`}
     <button class="btn btn-pri btn-lg" data-a="buy" ${sold ? 'disabled' : ''}>${sold ? '已售出' : it.mode === 'auction' ? '委托出价' : '立即代购'}</button>
   </div>`;
 }
@@ -606,6 +664,7 @@ async function openDetail(id){
   dlg.innerHTML = detailHTML(it, null); bindGallery();
   if (!dlg.open) dlg.showModal();
   dlg.querySelector('.dlg-bd').scrollTop = 0;
+  trackView(it);
   if (it.seller === 'shop') return;           // Shops 商品没有公开详情接口
   try {
     const r = await fetch('/api/item?id=' + encodeURIComponent(id));
@@ -616,6 +675,16 @@ async function openDetail(id){
     dlg.innerHTML = detailHTML(it, d); bindGallery();
     dlg.querySelector('.dlg-bd').scrollTop = st;
   } catch { if (detailItem === it) dlg.querySelectorAll('.skel').forEach(e => e.closest('.card-blk').remove()); }
+}
+
+// 浏览行为上报（用于首页推荐）：打开详情记一次浏览，停留 10 秒以上再记一次
+let dwellTimer = null;
+const brief = it => ({ id: it.id, title: it.title, brand: it.brand, jpy: it.jpy, catId: it.catId });
+function track(body){ fetch('/api/track', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); }
+function trackView(it){
+  clearTimeout(dwellTimer);
+  track({ type:'view', item: brief(it), ctx: state.q });
+  dwellTimer = setTimeout(() => { if (detailItem === it && $('#detailDlg').open) track({ type:'dwell', id: it.id }); }, 10e3);
 }
 
 // ---------- 筛选抽屉（先改草稿，确认后生效） ----------
@@ -759,10 +828,50 @@ function showAuth(mode){
   };
 }
 
-function showOrderForm(it){
-  const auction = it.mode === 'auction', a = me.address || {};
-  panel(auction ? '委托出价' : '确认订单', `
-    <div class="osum"><img src="${esc(it.thumb)}" alt=""><div style="min-width:0;flex:1"><div class="t">${esc(it.title)}</div><div>${money(it.rmb)} <span class="jpy">${yen(it.jpy)}</span></div></div></div>
+// ---------- 购物车（保存在本浏览器；下单时服务端逐件重新核实）----------
+const CART_KEY = 'mercari_cart';
+function cartLoad(){ try { const v = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
+function cartSave(list){ try { localStorage.setItem(CART_KEY, JSON.stringify(list)); } catch {} renderCartBadge(); }
+const cartHas = id => cartLoad().some(x => x.id === id);
+function cartAdd(it){
+  const list = cartLoad();
+  if (list.some(x => x.id === it.id)) return false;
+  list.push({ id: it.id, mode: it.mode, title: it.title, jpy: it.jpy, rmb: it.rmb, thumb: it.thumb, status: it.status, catId: it.catId, brand: it.brand, url: it.url, seller: it.seller });
+  cartSave(list); return true;
+}
+const cartRemove = id => cartSave(cartLoad().filter(x => x.id !== id));
+function renderCartBadge(){ const n = cartLoad().length, b = $('#cartBadge'); if (b) { b.textContent = n; b.hidden = !n; } }
+
+function showCart(){
+  const list = cartLoad();
+  if (!list.length) { panel('购物车', `<div class="state" style="padding:40px 0"><div class="em">🛒</div><h3>购物车是空的</h3>在商品详情里点「加入购物车」，可以一次选多件合并下单</div>`, '', true); return; }
+  panel('购物车', `<div class="cart-hint">勾选要下单的商品，合并为一个订单，邮费只收一次。价格以下单时煤炉的实时价格为准。</div>
+    <div class="cart-list">${list.map(x => `<label class="cart-row"><input type="checkbox" data-cart-chk value="${esc(x.id)}" checked><img src="${esc(x.thumb)}" alt=""><div class="t"><b title="${esc(x.title)}">${esc(x.title)}</b><span>${yen(x.jpy)} · ${money(x.rmb)}</span></div><button class="btn btn-ghost btn-sm" type="button" data-a="cart-del" data-v="${esc(x.id)}">移除</button></label>`).join('')}</div>`,
+    `<div class="sum-total"><small id="cartSum"></small><span id="cartTotal"></span></div><button class="btn btn-pri btn-lg" id="cartGo" style="flex:none">去结算</button>`, true);
+  const selected = () => { const ids = new Set([...document.querySelectorAll('[data-cart-chk]:checked')].map(c => c.value)); return cartLoad().filter(x => ids.has(x.id)); };
+  const sync = () => {
+    const sel = selected(), jpy = sel.reduce((s, x) => s + x.jpy, 0);
+    const q = quoteRmb(jpy * RATE / 100, sel.length);
+    $('#cartTotal').innerHTML = sel.length ? money(q.total) : '';
+    $('#cartSum').textContent = sel.length ? `已选 ${sel.length} 件 · 商品 ¥${fmt(q.goods)} + 手续费 ¥${fmt(q.fee)} + 邮费 ¥${fmt(q.ship)}` : '未选择商品';
+    $('#cartGo').disabled = !sel.length;
+  };
+  document.querySelectorAll('[data-cart-chk]').forEach(c => c.onchange = sync);
+  $('#cartGo').onclick = () => { const sel = selected(); if (sel.length) requireLogin(() => showOrderForm(sel)); };
+  sync();
+}
+
+// 下单表单：input 为单个商品（可委托拍卖）或多件商品数组（合并下单）
+function showOrderForm(input){
+  const list = Array.isArray(input) ? input : [input];
+  const it = list[0];
+  const auction = list.length === 1 && it.mode === 'auction', a = me.address || {};
+  const goodsJpy = list.reduce((s, x) => s + x.jpy, 0);
+  const summary = list.length === 1
+    ? `<div class="osum"><img src="${esc(it.thumb)}" alt=""><div style="min-width:0;flex:1"><div class="t">${esc(it.title)}</div><div>${money(it.rmb)} <span class="jpy">${yen(it.jpy)}</span></div></div></div>`
+    : `<div class="osum-list"><div class="osum-hd">已选 ${list.length} 件，合并为一个订单，邮费只收一次</div>${list.map(x => `<div class="osum"><img src="${esc(x.thumb)}" alt=""><div style="min-width:0;flex:1"><div class="t">${esc(x.title)}</div><div>${money(x.rmb)} <span class="jpy">${yen(x.jpy)}</span></div></div></div>`).join('')}</div>`;
+  panel(auction ? '委托出价' : list.length > 1 ? `确认订单（${list.length} 件）` : '确认订单', `
+    ${summary}
     <form id="orderForm">
       ${auction ? `<label class="field"><span>最高出价 <em>当前 ${yen(it.jpy)}，拍卖结束前按此上限代为出价</em></span><div class="inp-wrap"><input class="inp num" name="maxBid" type="number" inputmode="numeric" min="${it.jpy}" step="1" value="${it.jpy}" required><span class="inp-suf">日元</span></div></label>` : ''}
       <div class="row2"><label class="field"><span>收货人</span><input class="inp" name="name" required maxlength="20" autocomplete="name" value="${esc(a.name || '')}"></label>
@@ -773,10 +882,18 @@ function showOrderForm(it){
       <label class="check"><input type="checkbox" name="saveAddress" checked>保存为默认收货地址</label>
       <div class="err" id="orderErr" style="margin-top:10px"></div>
     </form>`,
-    `<div class="sum-total"><small>应付（商品价，国际运费到仓后另计）</small><span id="oTotal">${money(it.rmb)}</span></div>
+    `<div class="sum-total"><small id="oBreak"></small><span id="oTotal"></span></div>
      <button class="btn btn-pri btn-lg" id="orderSubmit" style="flex:none">提交订单</button>`);
   const f = $('#orderForm');
-  if (auction) f.maxBid.oninput = () => $('#oTotal').innerHTML = money((+f.maxBid.value || 0) * RATE / 100);
+  // 费用明细：商品价 + 代购手续费 + 邮费
+  const updQuote = (goods, count) => {
+    const q = quoteRmb(goods, count);
+    $('#oTotal').innerHTML = money(q.total);
+    $('#oBreak').textContent = `应付 = 商品 ¥${fmt(q.goods)} + 手续费 ¥${fmt(q.fee)} + 邮费 ¥${fmt(q.ship)}${q.rule ? `（${q.rule}）` : ''}`;
+    $('#oBreak').title = q.rule ? `命中手续费规则：${q.rule}` : `手续费 = 商品价 × ${FEES.percent}%，不低于 ${FEES.min} 元`;
+  };
+  updQuote(list.length === 1 ? it.rmb : goodsJpy * RATE / 100, list.length);
+  if (auction) f.maxBid.oninput = () => updQuote((+f.maxBid.value || 0) * RATE / 100, 1);
   const submit = async e => {
     e && e.preventDefault();
     if (!f.reportValidity()) return;
@@ -784,10 +901,11 @@ function showOrderForm(it){
     const btn = $('#orderSubmit'); btn.disabled = true; btn.innerHTML = '<span class="spin" style="border-top-color:#fff"></span>';
     try {
       const { order } = await api('/api/orders', {
-        item: { id: it.id, mode: it.mode, title: it.title, jpy: it.jpy, thumb: it.thumb, status: it.status },
+        items: list.map(x => ({ id: x.id, mode: x.mode, title: x.title, jpy: x.jpy, thumb: x.thumb, status: x.status, catId: x.catId, brand: x.brand })),
         address: { name: v.name, phone: v.phone, region: v.region, detail: v.detail },
         remark: v.remark, maxBid: v.maxBid, saveAddress: !!v.saveAddress,
       });
+      list.forEach(x => cartRemove(x.id));   // 已下单的商品从购物车移除
       if (v.saveAddress) me.address = order.address;
       if ($('#detailDlg').open) $('#detailDlg').close();
       showPay(order);
@@ -816,8 +934,8 @@ async function showOrders(){
       const si = STEP_AT[o.status] ?? -1;
       return `<div class="order" style="animation-delay:${i * 40}ms">
         <div class="o-hd"><span class="num">${esc(o.id)} · ${new Date(o.created).toLocaleString('zh-CN', { dateStyle:'short', timeStyle:'short' })}</span><span class="pill ${o.status}">${ORDER_ST[o.status] || o.status}</span></div>
-        <div class="o-bd"><img src="${esc(o.item.thumb)}" alt=""><div class="t"><b title="${esc(o.item.title)}">${esc(o.item.title)}</b>
-          <span>${o.maxBid ? `委托出价上限 ${yen(o.maxBid)}` : yen(o.jpy)} · ${esc(o.address.name)} ${esc(o.address.region)}</span>${o.remark ? `<span>备注：${esc(o.remark)}</span>` : ''}</div>${money(o.rmb)}</div>
+        <div class="o-bd"><img src="${esc(o.item.thumb)}" alt=""><div class="t"><b title="${esc(o.item.title)}">${esc(o.item.title)}${(o.items || []).length > 1 ? ` 等 ${o.items.length} 件` : ''}</b>
+          <span>${o.maxBid ? `委托出价上限 ${yen(o.maxBid)}` : yen(o.jpy)} · ${esc(o.address.name)} ${esc(o.address.region)}</span>${o.breakdown ? `<span>商品 ¥${fmt(o.breakdown.goodsRmb)} + 代购手续费 ¥${fmt(o.breakdown.feeRmb)}${o.breakdown.feeRule ? `（${esc(o.breakdown.feeRule)}）` : ''} + 邮费 ¥${fmt(o.breakdown.shippingRmb)}</span>` : ''}${o.remark ? `<span>备注：${esc(o.remark)}</span>` : ''}</div>${money(o.rmb)}</div>
         ${si >= 0 ? `<div class="steps">${STEPS.map(([k, n], j) => `<div class="${j <= si ? 'on' : ''}">${n}</div>`).join('')}</div>` : ''}
         ${o.status === 'purchasing' ? '<div class="o-info">采购员正在煤炉为你下单，稍后会更新进度</div>' : ''}
         ${o.trackingNo ? `<div class="o-info">国际物流：${esc(o.carrier)} <code>${esc(o.trackingNo)}</code></div>` : ''}
@@ -844,7 +962,7 @@ async function showFavs(){
 }
 
 async function toggleFav(it){
-  const { faved, favs } = await api('/api/favs', { item: { id: it.id, title: it.title, thumb: it.thumb, jpy: it.jpy, rmb: it.rmb, url: it.url } });
+  const { faved, favs } = await api('/api/favs', { item: { id: it.id, title: it.title, thumb: it.thumb, jpy: it.jpy, rmb: it.rmb, url: it.url, catId: it.catId, brand: it.brand } });
   favIds = new Set(favs.map(f => f.id));
   syncHearts();
   document.querySelectorAll(`.heart[data-v="${CSS.escape(it.id)}"]`).forEach(h => { h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); });
@@ -866,7 +984,7 @@ addEventListener('scroll', () => { $('#top').classList.toggle('scrolled', scroll
 addEventListener('popstate', () => { readURL(); load(true, false); });
 // 点击遮罩关闭对话框
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
-$('#detailDlg').addEventListener('close', () => { detailItem = null; });
+$('#detailDlg').addEventListener('close', () => { detailItem = null; clearTimeout(dwellTimer); });
 $('#panel').addEventListener('close', () => { afterLogin = null; });
 
 document.addEventListener('click', async e => {
@@ -893,6 +1011,9 @@ document.addEventListener('click', async e => {
       case 'fav': { e.stopPropagation(); const it = items.get(v); requireLogin(() => { $('#panel').open && $('#panel').close(); toggleFav(it).catch(err => toast(err.message, 'bad')); }); break; }
       case 'dfav': { const it = detailItem; requireLogin(() => { $('#panel').open && $('#panel').close(); toggleFav(it).catch(err => toast(err.message, 'bad')); }); break; }
       case 'buy': { const it = detailItem; requireLogin(() => showOrderForm(it)); break; }
+      case 'cart-add': { if (cartAdd(detailItem)) { t.disabled = true; t.textContent = '已在购物车'; toast('已加入购物车'); } break; }
+      case 'cart': $('#menu')?.classList.remove('open'); showCart(); break;
+      case 'cart-del': cartRemove(v); showCart(); break;
       case 'gal': { const tr = $('#galTrack'); tr.scrollBy({ left: tr.clientWidth * +v, behavior:'smooth' }); break; }
       case 'thumb': { const tr = $('#galTrack'); tr.scrollTo({ left: tr.clientWidth * +v, behavior:'smooth' }); break; }
       case 'desc': $('#desc').classList.add('open'); t.remove(); break;
@@ -923,12 +1044,32 @@ document.addEventListener('click', async e => {
 });
 
 // 汇率由管理后台设置；每次搜索都会带回最新值
-function setRate(r, updated){
+function setRate(r, updated, fees){
   RATE = r; $('#rate').textContent = r;
+  if (fees) FEES = fees;
   $('#ratePill').title = '汇率：100 日元 ≈ ' + r + ' 元' + (updated ? '\n更新于 ' + new Date(updated).toLocaleString('zh-CN') : '');
 }
-fetch('/api/rate').then(r => r.json()).then(d => d.rate && setRate(d.rate, d.updated)).catch(() => {});
+fetch('/api/rate').then(r => r.json()).then(d => d.rate && setRate(d.rate, d.updated, d.fees)).catch(() => {});
+
+// 应付金额预览 = 商品价 + 代购手续费 + 邮费（与服务端 fees.js 同一算法，最终以下单结果为准）
+const r2 = n => Math.round(n * 100) / 100;
+// 与服务端 fees.js 相同：先按顺序匹配特殊规则（件数 / 金额），都不命中用默认比例
+function quoteRmb(goods, count = 1){
+  const g = r2(goods);
+  const rule = (FEES.rules || []).find(r => (r.minItems == null || count >= r.minItems) && (r.minRmb == null || g >= r.minRmb));
+  let fee;
+  if (!rule) fee = Math.max(g * FEES.percent / 100, FEES.min);
+  else if (rule.type === 'zero') fee = 0;
+  else if (rule.type === 'fixed') fee = rule.value;
+  else fee = Math.max(g * rule.value / 100, FEES.min);
+  fee = r2(fee);
+  const ship = r2(FEES.shipping);
+  const conds = rule ? [rule.minItems != null ? `满 ${rule.minItems} 件` : '', rule.minRmb != null ? `商品满 ¥${rule.minRmb}` : ''].filter(Boolean).join('且') : '';
+  const act = !rule ? '' : rule.type === 'zero' ? '免手续费' : rule.type === 'fixed' ? `固定 ¥${rule.value}` : `${rule.value}%`;
+  return { goods: g, fee, ship, total: r2(g + fee + ship), rule: rule ? `${conds}：${act}` : '' };
+}
 readAuthResult();
+renderCartBadge();
 renderUser(); readURL(); load(true, false);
 fetch('/api/auth/providers').then(r => r.json()).then(p => { PROVIDERS = p; }).catch(() => {}).finally(loadMe);
 </script>

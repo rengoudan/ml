@@ -1,34 +1,13 @@
-// 用户 / 订单 / 收藏（零依赖，数据存 JSON 文件）
-// 数据目录：环境变量 DATA_DIR，默认 ./data（运行用户需要可写）
-const fs = require('fs');
-const path = require('path');
+// 用户 / 订单 / 收藏 / 后台设置与操作记录（业务逻辑；数据存取在 store.js，SQLite）
 const crypto = require('crypto');
+const fees = require('./fees');
+const store = require('./store');
+require('./migrate').run();   // 首次启动时把旧版 data/db.json 导入 SQLite（只执行一次）
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_DAYS = 30;
 
-// ---------- 存储 ----------
-let db = { users: [], sessions: {}, orders: [], favs: {}, settings: {}, seq: 1000 };
-try { db = { ...db, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch (e) { if (e.code !== 'ENOENT') throw e; }
-
-// 数据文件里有密码哈希和后台填写的第三方密钥：只允许运行用户读写
-const writeOpts = { mode: 0o600 };
-let saveTimer = null;
-function save() {
-  // 合并 200ms 内的多次写入；先写临时文件再改名，避免写一半断电损坏
-  if (saveTimer) return;
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const tmp = DB_FILE + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db), writeOpts);
-    fs.renameSync(tmp, DB_FILE);
-  }, 200);
-}
-function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db), writeOpts); } }
-process.on('SIGINT', () => { flush(); process.exit(0); });
-process.on('SIGTERM', () => { flush(); process.exit(0); });
+process.on('SIGINT', () => { store.db.close(); process.exit(0); });
+process.on('SIGTERM', () => { store.db.close(); process.exit(0); });
 
 // ---------- 工具 ----------
 class HttpError extends Error { constructor(code, error, message) { super(message); this.code = code; this.error = error; } }
@@ -55,7 +34,7 @@ const publicUser = (u) => u && {
 const isAdmin = (u) => !!u && u.role === 'admin';
 let setupToken = null;
 function initSetupToken() {
-  if (db.users.some(isAdmin)) { setupToken = null; return; }
+  if (store.users.admins().length) { setupToken = null; return; }
   setupToken = crypto.randomBytes(12).toString('hex');
   console.log(`[管理后台] 尚无管理员。登录后打开 /admin，输入初始化令牌：${setupToken}`);
 }
@@ -64,10 +43,10 @@ function claimAdmin(req, token) {
   const u = requireUser(req);
   const a = Buffer.from(String(token || '').trim()), b = Buffer.from(setupToken || '');
   if (!setupToken || a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new HttpError(403, 'bad_token', '令牌不正确或已失效');
-  u.role = 'admin';
+  store.users.update(u.id, { role: 'admin' });
   setupToken = null;                       // 令牌只能用一次
   audit(u, 'claim_admin', '成为首位管理员');
-  return { user: publicUser(u) };
+  return { user: publicUser(store.users.byId(u.id)) };
 }
 function requireAdmin(req) {
   const u = requireUser(req);
@@ -76,14 +55,14 @@ function requireAdmin(req) {
 }
 
 // ---------- 系统设置 & 操作记录 ----------
-const getSetting = (k) => (db.settings || {})[k];
-function setSetting(k, v) { db.settings = { ...db.settings, [k]: v }; save(); }
+const getSetting = (k) => store.settings.get(k);
+function setSetting(k, v) { store.settings.set(k, v); }
+// 代购手续费与邮费配置（后台设置，未设置则用默认值）
+const feeConfig = () => fees.normalizeFees(getSetting('fees'));
 function audit(u, action, detail) {
-  const list = (db.settings.audit || []).slice(-199);
-  list.push({ t: Date.now(), uid: u.id, user: u.username, action, detail });
-  setSetting('audit', list);
+  store.audit.add({ t: Date.now(), uid: u.id, username: u.username, action, detail });
 }
-const auditLog = (n = 30) => (db.settings.audit || []).slice(-n).reverse();
+const auditLog = (n = 30) => store.audit.recent(n);
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 
 // ---------- 会话（HttpOnly Cookie） ----------
@@ -94,10 +73,11 @@ function parseCookies(req) {
 }
 function currentUser(req) {
   const sid = parseCookies(req).sid;
-  const s = sid && db.sessions[sid];
+  const s = sid && store.sessions.get(sid);
   if (!s) return null;
-  if (s.exp < Date.now()) { delete db.sessions[sid]; save(); return null; }
-  return db.users.find((u) => u.id === s.uid) || null;
+  if (s.exp < Date.now()) { store.sessions.remove(sid); return null; }
+  const u = store.users.byId(s.uid);
+  return u && !u.disabled ? u : null;   // 停用的账号立即失效
 }
 function requireUser(req) {
   const u = currentUser(req);
@@ -115,14 +95,12 @@ function addCookie(res, c) {
 }
 function startSession(req, res, user) {
   const sid = crypto.randomBytes(32).toString('hex');
-  db.sessions[sid] = { uid: user.id, exp: Date.now() + SESSION_DAYS * 864e5 };
-  // 顺手清理过期会话
-  for (const [k, s] of Object.entries(db.sessions)) if (s.exp < Date.now()) delete db.sessions[k];
-  save();
+  store.sessions.add(sid, user.id, Date.now() + SESSION_DAYS * 864e5);
+  store.sessions.purgeExpired(Date.now());   // 顺手清理过期会话
   addCookie(res, cookie(req, sid, SESSION_DAYS * 86400));
 }
-const nextUserId = () => (db.users.length ? Math.max(...db.users.map((u) => u.id)) + 1 : 1);
-const nameTaken = (n) => db.users.some((u) => u.username.toLowerCase() === n.toLowerCase());
+const nextUserId = () => store.users.nextId();
+const nameTaken = (n) => !!store.users.byName(n);
 
 // ---------- 用户 ----------
 function register(req, res, body) {
@@ -133,21 +111,23 @@ function register(req, res, body) {
   if (password.length < 6 || password.length > 64) throw bad('密码需 6-64 位');
   if (phone && !/^1\d{10}$/.test(phone)) throw bad('手机号格式不正确');
   if (nameTaken(username)) throw new HttpError(409, 'exists', '用户名已被注册');
-  const user = { id: nextUserId(), username, phone, password: hashPassword(password), created: Date.now() };
-  db.users.push(user);
+  const id = nextUserId();
+  store.users.insert({ id, username, phone, password: hashPassword(password), created: Date.now() });
+  const user = store.users.byId(id);
   startSession(req, res, user);
   return { user: publicUser(user) };
 }
 function login(req, res, body) {
-  const username = str(body.username, 32).toLowerCase();
-  const user = db.users.find((u) => u.username.toLowerCase() === username);
+  const username = str(body.username, 32);
+  const user = store.users.byName(username);
   if (!user || !checkPassword(String(body.password || ''), user.password)) throw new HttpError(401, 'bad_credentials', '用户名或密码错误');
+  if (user.disabled) throw new HttpError(403, 'disabled', '账号已被停用，请联系管理员');
   startSession(req, res, user);
   return { user: publicUser(user) };
 }
 function logout(req, res) {
   const sid = parseCookies(req).sid;
-  if (sid && db.sessions[sid]) { delete db.sessions[sid]; save(); }
+  if (sid) store.sessions.remove(sid);
   res.setHeader('Set-Cookie', cookie(req, '', 0));
   return { ok: true };
 }
@@ -167,28 +147,29 @@ function uniqueUsername(name, provider) {
  * linkUid: 发起时已登录的用户 ID（绑定模式），否则为 null（登录模式）
  */
 function oauthLogin(req, res, p, linkUid) {
-  const owner = db.users.find((u) => u.oauth && u.oauth[p.provider] === p.pid);
+  const owner = store.users.byOAuth(p.provider, p.pid);
   if (linkUid) {
     const me = currentUser(req);
     if (!me || me.id !== linkUid) throw new HttpError(401, 'session_changed', '登录状态已变化，请重新操作');
     if (owner && owner.id !== me.id) throw new HttpError(409, 'linked_other', `该${PROVIDER_NAME[p.provider]}账号已绑定其他用户`);
     if (me.oauth && me.oauth[p.provider] && me.oauth[p.provider] !== p.pid) throw new HttpError(409, 'already_linked', `你已绑定了另一个${PROVIDER_NAME[p.provider]}账号`);
-    me.oauth = { ...me.oauth, [p.provider]: p.pid };
-    if (!me.avatar && p.avatar) me.avatar = p.avatar;
-    if (!me.email && p.email) me.email = p.email;
-    save();
-    return { user: me, mode: 'link' };
+    const patch = { oauth: { ...me.oauth, [p.provider]: p.pid } };
+    if (!me.avatar && p.avatar) patch.avatar = p.avatar;
+    if (!me.email && p.email) patch.email = p.email;
+    store.users.update(me.id, patch);
+    return { user: store.users.byId(me.id), mode: 'link' };
   }
   if (owner) {
-    if (p.avatar) owner.avatar = p.avatar;  // 头像跟随第三方更新
+    if (p.avatar) store.users.update(owner.id, { avatar: p.avatar });  // 头像跟随第三方更新
     startSession(req, res, owner);
-    return { user: owner, mode: 'login' };
+    return { user: store.users.byId(owner.id), mode: 'login' };
   }
-  const user = {
-    id: nextUserId(), username: uniqueUsername(p.name, p.provider), nickname: str(p.name, 40) || undefined,
+  const id = nextUserId();
+  store.users.insert({
+    id, username: uniqueUsername(p.name, p.provider), nickname: str(p.name, 40) || undefined,
     avatar: p.avatar || '', email: p.email || '', phone: '', password: null, oauth: { [p.provider]: p.pid }, created: Date.now(),
-  };
-  db.users.push(user);
+  });
+  const user = store.users.byId(id);
   startSession(req, res, user);
   return { user, mode: 'register' };
 }
@@ -202,6 +183,86 @@ function checkAddress(a = {}) {
   return addr;
 }
 
+// ---------- 后台：用户管理 ----------
+const USER_PAGE = 30;
+const adminUserView = (u) => ({
+  id: u.id, username: u.username, nickname: u.nickname || u.username, phone: u.phone || '', email: u.email || '',
+  providers: Object.keys(u.oauth || {}), hasPassword: !!u.password, created: u.created,
+  role: isAdmin(u) ? 'admin' : 'user', disabled: !!u.disabled,
+  orders: store.orders.countByUser(u.id),
+});
+function adminListUsers({ q = '', role = '', status = '', page = 1 } = {}) {
+  const kw = String(q || '').trim().toLowerCase();
+  const r = store.users.page({ kw, role, status, page: +page || 1, size: USER_PAGE });
+  return { users: r.rows.map(adminUserView), total: r.total, page: r.page, pages: r.pages, counts: store.users.counts() };
+}
+const enabledAdminCount = () => store.users.enabledAdminCount();
+function findUserById(id) {
+  const u = store.users.byId(+id);
+  if (!u) throw new HttpError(404, 'not_found', '用户不存在');
+  return u;
+}
+function adminSetRole(admin, id, role) {
+  if (role !== 'admin' && role !== 'user') throw bad('角色无效');
+  const u = findUserById(id);
+  if (u.id === admin.id) throw bad('不能修改自己的管理员身份');
+  if (isAdmin(u) === (role === 'admin')) return { user: adminUserView(u) };
+  if (role === 'user' && !u.disabled && enabledAdminCount() <= 1) throw new HttpError(409, 'last_admin', '至少需要保留一位可用的管理员');
+  store.users.update(u.id, { role });
+  audit(admin, 'user_role', `${u.username}（#${u.id}）：${role === 'admin' ? '设为管理员' : '取消管理员'}`);
+  return { user: adminUserView(store.users.byId(u.id)) };
+}
+function adminSetDisabled(admin, id, disabled) {
+  const u = findUserById(id);
+  if (u.id === admin.id) throw bad('不能停用自己');
+  if (!!u.disabled === !!disabled) return { user: adminUserView(u) };
+  if (disabled && isAdmin(u) && enabledAdminCount() <= 1) throw new HttpError(409, 'last_admin', '至少需要保留一位可用的管理员');
+  store.users.update(u.id, { disabled: !!disabled });
+  if (disabled) store.sessions.removeByUser(u.id);   // 立即下线
+  audit(admin, 'user_status', `${u.username}（#${u.id}）：${disabled ? '停用账号' : '启用账号'}`);
+  return { user: adminUserView(store.users.byId(u.id)) };
+}
+
+// ---------- 命令行：创建或提升管理员（manage.js 调用）----------
+// 直接写 SQLite，服务运行中也可以执行（WAL 模式下读写互不阻塞）
+function cliCreateAdmin(username, password) {
+  const name = str(username, 32);
+  if (!/^[\w一-龥]{3,20}$/.test(name)) throw bad('用户名需 3-20 位，可用中文、字母、数字、下划线');
+  const cliUser = { id: 0, username: 'cli' };
+  const user = store.users.byName(name);
+  if (user) {
+    if (isAdmin(user) && !user.disabled) return { status: 'already', user: adminUserView(user) };
+    const wasDisabled = !!user.disabled;
+    store.tx(() => {
+      store.users.update(user.id, { role: 'admin', disabled: false });   // 救援用：把停用的账号恢复为可用管理员
+      audit(cliUser, 'user_role', `命令行：${user.username}（#${user.id}）设为管理员${wasDisabled ? '，并解除停用' : ''}`);
+    });
+    return { status: 'promoted', user: adminUserView(store.users.byId(user.id)) };
+  }
+  if (!password || password.length < 6 || password.length > 64) throw bad('新建管理员需要 ADMIN_PASSWORD 环境变量，密码 6-64 位');
+  const id = nextUserId();
+  store.tx(() => {
+    store.users.insert({ id, username: name, password: hashPassword(password), created: Date.now(), role: 'admin' });
+    audit(cliUser, 'user_role', `命令行：新建管理员 ${name}（#${id}）`);
+  });
+  return { status: 'created', user: adminUserView(store.users.byId(id)) };
+}
+// 命令行：为已有账号设置新密码（用于忘记管理员密码时找回），并让它的旧会话全部失效
+function cliSetPassword(username, password) {
+  const user = store.users.byName(str(username, 32));
+  if (!user) throw new HttpError(404, 'not_found', '用户不存在');
+  if (!password || password.length < 6 || password.length > 64) throw bad('密码需 6-64 位（通过 ADMIN_PASSWORD 环境变量提供）');
+  store.tx(() => {
+    store.users.update(user.id, { password: hashPassword(password) });
+    store.sessions.removeByUser(user.id);
+    audit({ id: 0, username: 'cli' }, 'user_password', `命令行：重设 ${user.username}（#${user.id}）的密码`);
+  });
+  return { user: adminUserView(store.users.byId(user.id)) };
+}
+function cliListAdmins() {
+  return store.users.admins().map(adminUserView);
+}
+
 // ---------- 订单 ----------
 // 用户侧：pending_pay 待支付 → paid 待采购（进入后台采购队列）
 // 采购员：paid → purchasing 采购中（接单）→ purchased 已采购 → arrived 已到仓 → shipped 已发货 → done 已完成
@@ -211,50 +272,78 @@ const CANCELABLE = new Set(['pending_pay', 'paid']);
 const CLOSED = new Set(['done', 'failed', 'cancelled']);
 const ORDER_STATUSES = ['pending_pay', 'paid', 'purchasing', 'purchased', 'arrived', 'shipped', 'done', 'failed', 'cancelled'];
 
+// 一个订单可包含多件商品（合并下单，邮费只收一次）；拍卖商品只能单独下单（需要委托出价）
+const MAX_ITEMS_PER_ORDER = 10;
+const orderItems = (o) => (o.items && o.items.length ? o.items : [o.item]);
+const itemFields = (s) => ({ id: s.id, title: s.title, thumb: s.thumb, url: s.url, mode: s.mode, seller: s.seller, jpy: s.jpy });
+
 /**
- * body: { itemId, address{}, remark, maxBid(拍卖，日元), saveAddress }
- * snapshot: 服务端核实过的商品信息 { id, title, jpy, rmb, thumb, url, mode, seller, status }
+ * body: { items: [{ id, ... }] 或 item, address{}, remark, maxBid(拍卖，日元), saveAddress }
+ * snapshots: 服务端逐个核实过的商品信息数组 { id, title, jpy, thumb, url, mode, seller, status }
  */
-function createOrder(user, body, snapshot, rate) {
-  if (!snapshot) throw bad('商品信息获取失败');
-  if (snapshot.status !== 'on_sale') throw new HttpError(409, 'sold_out', '该商品已售出');
+function createOrder(user, body, snapshots, rate) {
+  const snaps = Array.isArray(snapshots) ? snapshots : [snapshots];
+  if (!snaps.length || snaps.some((s) => !s)) throw bad('商品信息获取失败');
+  if (snaps.length > MAX_ITEMS_PER_ORDER) throw bad(`一次最多合并下单 ${MAX_ITEMS_PER_ORDER} 件商品`);
+  if (new Set(snaps.map((s) => s.id)).size !== snaps.length) throw bad('购物车中有重复的商品');
+  const sold = snaps.find((s) => s.status !== 'on_sale');
+  if (sold) throw new HttpError(409, 'sold_out', `「${sold.title}」已售出`);
+  if (snaps.some((s) => s.mode === 'auction') && snaps.length > 1) throw bad('拍卖商品请单独委托出价，不能和其他商品合并下单');
   const address = checkAddress(body.address);
-  let jpy = snapshot.jpy;
+  const single = snaps[0];
+  let jpy = snaps.reduce((sum, s) => sum + s.jpy, 0);
   let maxBid = 0;
-  if (snapshot.mode === 'auction') {
+  if (single.mode === 'auction' && snaps.length === 1) {
     maxBid = Math.floor(+body.maxBid || 0);
-    if (maxBid < snapshot.jpy) throw bad(`委托出价不能低于当前价 ${snapshot.jpy} 日元`);
+    if (maxBid < single.jpy) throw bad(`委托出价不能低于当前价 ${single.jpy} 日元`);
     if (maxBid > 10_000_000) throw bad('委托出价过高');
     jpy = maxBid;
   }
-  if (db.orders.some((o) => o.uid === user.id && o.item.id === snapshot.id && !CLOSED.has(o.status))) {
-    throw new HttpError(409, 'duplicate', '该商品已有进行中的订单，请到「我的订单」查看');
+  // 应付 = 商品价(折合人民币) + 代购手续费 + 邮费（手续费按商品合计计算，邮费每单一次）
+  const goodsRmb = +((jpy * rate) / 100).toFixed(2);
+  const q = fees.quote(goodsRmb, feeConfig(), snaps.length);
+  const openItems = store.orders.openItems(user.id);   // 该用户未关闭的订单里的商品
+  for (const s of snaps) {
+    if (openItems.some((items) => items.some((i) => i.id === s.id))) {
+      throw new HttpError(409, 'duplicate', `「${s.title}」已有进行中的订单，请到「我的订单」查看`);
+    }
   }
+  const items = snaps.map((s) => itemFields(s));
+  const now = Date.now();
   const order = {
-    id: 'D' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + ++db.seq,
     uid: user.id,
-    item: { id: snapshot.id, title: snapshot.title, thumb: snapshot.thumb, url: snapshot.url, mode: snapshot.mode, seller: snapshot.seller, jpy: snapshot.jpy },
+    items,
     maxBid,
     rate,
     jpy,
-    rmb: +((jpy * rate) / 100).toFixed(2),
+    rmb: q.totalRmb,                       // 用户应付总额（含手续费和邮费）
+    breakdown: { goodsRmb: q.goodsRmb, feeRmb: q.feeRmb, shippingRmb: q.shippingRmb, feePercent: q.feePercent, feeMin: q.feeMin, feeNote: q.feeNote, feeRule: q.feeRule, count: snaps.length },
     address,
     remark: str(body.remark, 200),
     status: 'pending_pay',
-    created: Date.now(),
-    log: [{ t: Date.now(), s: 'pending_pay' }],
+    created: now,
+    proc: {},
   };
-  db.orders.push(order);
-  if (body.saveAddress) user.address = address;
-  save();
-  return { order: customerOrder(order) };
+  store.tx(() => {
+    const seq = nextOrderSeq();
+    order.id = 'D' + new Date(now).toISOString().slice(0, 10).replace(/-/g, '') + seq;
+    store.orders.insert(order, [{ t: now, s: 'pending_pay' }]);
+    if (body.saveAddress) store.users.update(user.id, { address });
+  });
+  return { order: customerOrder({ ...order, item: items[0], log: [{ t: now, s: 'pending_pay' }] }) };
+}
+// 订单号序列：存在 settings 里（原 JSON 版的 db.seq）
+function nextOrderSeq() {
+  const seq = (+store.settings.get('order_seq') || 1000) + 1;
+  store.settings.set('order_seq', seq);
+  return seq;
 }
 
 // 给用户看的订单：去掉采购员内部备注、操作人等
 function customerOrder(o) {
   const p = o.proc || {};
   return {
-    id: o.id, item: o.item, maxBid: o.maxBid, rate: o.rate, jpy: o.jpy, rmb: o.rmb, address: o.address, remark: o.remark,
+    id: o.id, item: o.item || orderItems(o)[0], items: orderItems(o), maxBid: o.maxBid, rate: o.rate, jpy: o.jpy, rmb: o.rmb, breakdown: o.breakdown, address: o.address, remark: o.remark,
     status: o.status, created: o.created, paid: o.paid,
     log: o.log.map((l) => ({ t: l.t, s: l.s })),
     purchasedAt: p.purchasedAt, carrier: p.carrier, trackingNo: p.trackingNo,
@@ -262,19 +351,24 @@ function customerOrder(o) {
   };
 }
 function listOrders(user, status) {
-  const want = status ? new Set(String(status).split(',')) : null;
-  const orders = db.orders.filter((o) => o.uid === user.id && (!want || want.has(o.status))).sort((a, b) => b.created - a.created);
+  const want = status ? String(status).split(',') : null;
+  const orders = store.orders.listByUser(user.id, want);
   return { orders: orders.map(customerOrder) };
 }
 function findOrder(user, id) {
-  const o = db.orders.find((x) => x.id === id && x.uid === user.id);
+  const o = store.orders.getForUser(user.id, id);
   if (!o) throw new HttpError(404, 'not_found', '订单不存在');
   return o;
 }
+// 改变订单状态并记录日志（同一事务内写订单和日志）
 function setStatus(o, s, by, note) {
   o.status = s;
-  o.log.push({ t: Date.now(), s, ...(by ? { by } : {}), ...(note ? { note } : {}) });
-  save();
+  const entry = { t: Date.now(), s, ...(by ? { by } : {}), ...(note ? { note } : {}) };
+  o.log.push(entry);
+  store.tx(() => {
+    store.orders.saveState(o);
+    store.orders.addLog(o.id, entry);
+  });
 }
 function payOrder(user, id) {
   const o = findOrder(user, id);
@@ -302,43 +396,50 @@ const FAIL_REASONS = { sold_out: '商品已被他人买走', price_up: '卖家�
 const num = (v) => { const n = Math.round(+v); return Number.isFinite(n) && n >= 0 ? n : NaN; };
 
 function staffOrder(o) {
-  const u = db.users.find((x) => x.id === o.uid);
+  const u = store.users.byId(o.uid);
   return { ...o, proc: o.proc || {}, customer: u ? { id: u.id, username: u.username, nickname: u.nickname || u.username } : { id: o.uid, username: '已删除用户' } };
 }
 function adminOrderCounts() {
   const c = Object.fromEntries(ORDER_STATUSES.map((s) => [s, 0]));
-  db.orders.forEach((o) => { c[o.status] = (c[o.status] || 0) + 1; });
-  c.all = db.orders.length;
-  return c;
+  return Object.assign(c, store.orders.countByStatus());
 }
 /** 采购队列：待采购按付款先后（先付先买），其他按最近变动 */
 function adminListOrders({ status = 'paid', q = '', mine = false, page = 1, admin } = {}) {
   q = str(q, 60).toLowerCase();
-  let list = db.orders.filter((o) => (status === 'all' || o.status === status));
-  if (mine && admin) list = list.filter((o) => o.proc && o.proc.assignee && o.proc.assignee.id === admin.id);
-  if (q) list = list.filter((o) => {
-    const u = db.users.find((x) => x.id === o.uid);
-    return [o.id, o.item.id, o.item.title, o.address.name, o.address.phone, o.proc && o.proc.mercariNo, o.proc && o.proc.trackingNo, u && u.username, u && u.nickname]
-      .some((v) => v && String(v).toLowerCase().includes(q));
-  });
-  const last = (o) => o.log[o.log.length - 1].t;
-  list.sort(status === 'paid' ? (a, b) => (a.paid || a.created) - (b.paid || b.created) : (a, b) => last(b) - last(a));
-  const size = 30, total = list.length;
+  let rows = store.orders.candidates({ status, adminId: admin ? admin.id : null, mine: !!(mine && admin) });
+  if (q) {
+    rows = rows.filter((r) => {
+      const items = JSON.parse(r.items || '[]'), addr = JSON.parse(r.address || '{}'), proc = JSON.parse(r.proc || '{}');
+      return [r.id, ...items.flatMap((i) => [i.id, i.title]), addr.name, addr.phone, proc.mercariNo, proc.trackingNo, r.u_name, r.u_nick]
+        .some((v) => v && String(v).toLowerCase().includes(q));
+    });
+  }
+  if (status === 'paid') rows.sort((a, b) => (a.paid || a.created) - (b.paid || b.created));
+  else rows.sort((a, b) => b.last_t - a.last_t);
+  const size = 30, total = rows.length;
   page = Math.max(1, Math.floor(+page) || 1);
-  return { orders: list.slice((page - 1) * size, page * size).map(staffOrder), total, page, pages: Math.max(1, Math.ceil(total / size)), counts: adminOrderCounts() };
+  const pageRows = rows.slice((page - 1) * size, page * size);
+  return {
+    orders: pageRows.map((r) => staffOrder(store.orders.get(r.id))),
+    total, page, pages: Math.max(1, Math.ceil(total / size)), counts: adminOrderCounts(),
+  };
 }
 function adminFindOrder(id) {
-  const o = db.orders.find((x) => x.id === id);
+  const o = store.orders.get(id);
   if (!o) throw new HttpError(404, 'not_found', '订单不存在');
   return o;
 }
 function adminGetOrder(id) { return { order: staffOrder(adminFindOrder(id)), reasons: FAIL_REASONS }; }
 
 /** 记录采购前的商品核验结果（由 admin.js 拉取煤炉实时数据后传入） */
-function adminRecordCheck(id, snap) {
+// items: [{ id, status: 'on_sale' | 'sold_out' | 'unknown', jpy }]，逐件核验后汇总
+function adminRecordCheck(id, items) {
   const o = adminFindOrder(id);
-  (o.proc ||= {}).check = snap ? { t: Date.now(), status: snap.status, jpy: snap.jpy } : { t: Date.now(), status: 'unknown' };
-  save();
+  const st = items.map((i) => i.status);
+  const status = st.includes('sold_out') ? 'sold_out' : st.includes('unknown') ? 'unknown' : 'on_sale';
+  const jpy = items.reduce((sum, i) => sum + (+i.jpy || 0), 0);
+  (o.proc ||= {}).check = { t: Date.now(), status, jpy, items };
+  store.orders.saveProc(o);
   return { order: staffOrder(o), reasons: FAIL_REASONS };
 }
 
@@ -416,7 +517,7 @@ function adminOrderAction(admin, id, b) {
       if (!note) throw bad('备注不能为空');
       (p.notes ||= []).push({ t: Date.now(), by, text: note });
       if (p.notes.length > 50) p.notes.shift();
-      save();
+      store.orders.saveProc(o);
       break;
     default:
       throw bad('未知操作');
@@ -425,21 +526,21 @@ function adminOrderAction(admin, id, b) {
 }
 
 // ---------- 收藏 ----------
-function listFavs(user) { return { favs: db.favs[user.id] || [] }; }
+function listFavs(user) { return { favs: store.favs.list(user.id) }; }
 function toggleFav(user, item) {
   const id = str(item && item.id, 40);
   if (!id) throw bad('缺少商品');
-  const list = db.favs[user.id] || (db.favs[user.id] = []);
-  const i = list.findIndex((f) => f.id === id);
-  if (i >= 0) list.splice(i, 1);
-  else {
-    if (list.length >= 500) throw bad('收藏已满 500 件');
-    list.unshift({ id, title: str(item.title, 200), thumb: str(item.thumb, 500), jpy: +item.jpy || 0, rmb: +item.rmb || 0, url: str(item.url, 200), t: Date.now() });
+  if (store.favs.has(user.id, id)) {
+    store.favs.remove(user.id, id);
+    return { faved: false, favs: store.favs.list(user.id) };
   }
-  save();
-  return { faved: i < 0, favs: list };
+  if (store.favs.count(user.id) >= 500) throw bad('收藏已满 500 件');
+  store.favs.insert(user.id, {
+    id, title: str(item.title, 200), thumb: str(item.thumb, 500), jpy: +item.jpy || 0, rmb: +item.rmb || 0, url: str(item.url, 200), t: Date.now(),
+  });
+  return { faved: true, favs: store.favs.list(user.id) };
 }
 
-module.exports = { HttpError, currentUser, requireUser, cookie, addCookie, parseCookies, oauthLogin,
-  requireAdmin, initSetupToken, claimable, claimAdmin, getSetting, setSetting, audit, auditLog, register, login, logout, me, createOrder, listOrders, payOrder, cancelOrder, receiveOrder,
+module.exports = { cliCreateAdmin, cliSetPassword, cliListAdmins, adminListUsers, adminSetRole, adminSetDisabled, HttpError, currentUser, requireUser, cookie, addCookie, parseCookies, oauthLogin,
+  requireAdmin, initSetupToken, claimable, claimAdmin, getSetting, setSetting, feeConfig, audit, auditLog, register, login, logout, me, createOrder, listOrders, payOrder, cancelOrder, receiveOrder,
   adminListOrders, adminGetOrder, adminRecordCheck, adminOrderAction, adminOrderCounts, listFavs, toggleFav };
